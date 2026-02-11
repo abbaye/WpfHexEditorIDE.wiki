@@ -2,7 +2,7 @@
 
 **WPF HexEditor** is a powerful, fully customizable hex editor control for .NET applications.
 
-[![NuGet](https://img.shields.io/badge/Nuget-v2.1.7-red.svg)](https://www.nuget.org/packages/WPFHexaEditor/)
+[![NuGet](https://img.shields.io/badge/Nuget-v2.2.0-red.svg)](https://www.nuget.org/packages/WPFHexaEditor/)
 [![.NET Framework](https://img.shields.io/badge/.Net%20Framework-4.8-green.svg)](https://www.microsoft.com/net/download/windows)
 [![.NET 8.0](https://img.shields.io/badge/.Net%208.0--windows-green.svg)](https://dotnet.microsoft.com/download)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/abbaye/WpfHexEditorControl/blob/master/LICENSE)

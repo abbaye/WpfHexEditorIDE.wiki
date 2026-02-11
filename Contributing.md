@@ -25,7 +25,7 @@ Thank you for your interest in contributing! 🎉
 **Environment:**
 - OS: Windows 10/11
 - .NET Version: 4.8 / 8.0
-- WPFHexaEditor Version: 2.1.7
+- WPFHexaEditor Version: 2.2.0
 
 **Description:**
 Clear description of the bug

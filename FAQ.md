@@ -201,7 +201,7 @@ HexEdit.SubmitChanges(); // Actually write to file
 
 **A:** This was a bug fixed in 2026. Update to latest version:
 ```bash
-dotnet add package WPFHexaEditor --version 2.1.7
+dotnet add package WPFHexaEditor --version 2.2.0
 ```
 
 ### Q: Undo doesn't work
@@ -281,7 +281,7 @@ See [Testing](Testing) page for complete guide.
 
 ### Q: What's the latest version?
 
-**A:** Version 2.1.7 (2026)
+**A:** Version 2.2.0 (2026)
 
 Check [NuGet](https://www.nuget.org/packages/WPFHexaEditor/) for updates.
 
