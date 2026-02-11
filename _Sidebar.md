@@ -7,6 +7,7 @@
 
 ### Core Documentation
 - **[Architecture](Architecture)**
+- **[Performance ⚡](Performance)**
 - **[API Reference](API-Reference)**
 - **[Services](Services)**
 - **[Core Components](Core-Components)**
