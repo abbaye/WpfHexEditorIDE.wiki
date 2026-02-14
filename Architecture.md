@@ -2,6 +2,8 @@
 
 WPF HexEditor uses a modern **service-based architecture** that separates business logic from UI concerns.
 
+> **📖 See Also:** [ARCHITECTURE_V2.md](../ARCHITECTURE_V2.md) - Detailed V2 architecture documentation with ByteProvider internals, LIFO insertion semantics, position mapping, and save operations
+
 ## 🏗️ High-Level Architecture
 
 ```

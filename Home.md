@@ -89,6 +89,15 @@ Wiki Pages
 - **6 Languages** - Internationalization support
 - **6000+ Lines** - Main control (refactored with services)
 
+## 🐛 Latest Updates (v2.2.1 - Feb 2026)
+
+**Critical Bug Fixes:**
+- ✅ **Issue #145 RESOLVED** - Insert Mode hex input bug (F0 pattern) completely fixed
+- ⏳ **Save Data Loss PENDING** - Root cause fixed, awaiting validation tests
+- 📚 **Architecture V2** - Complete documentation with Mermaid diagrams added
+
+See [Recent Bug Fixes](https://github.com/abbaye/WpfHexEditorControl#-recent-bug-fixes) for details.
+
 ## 🔗 External Links
 
 - **[GitHub Repository](https://github.com/abbaye/WpfHexEditorControl)** - Source code
