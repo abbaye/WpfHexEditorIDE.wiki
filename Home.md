@@ -5,7 +5,7 @@
 [![NuGet](https://img.shields.io/badge/Nuget-v2.2.0-red.svg)](https://www.nuget.org/packages/WPFHexaEditor/)
 [![.NET Framework](https://img.shields.io/badge/.Net%20Framework-4.8-green.svg)](https://www.microsoft.com/net/download/windows)
 [![.NET 8.0](https://img.shields.io/badge/.Net%208.0--windows-green.svg)](https://dotnet.microsoft.com/download)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/abbaye/WpfHexEditorControl/blob/master/LICENSE)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/abbaye/WpfHexEditorIDE/blob/master/LICENSE)
 
 ## 🚀 Quick Links
 
@@ -98,14 +98,14 @@ Wiki Pages
 - ⚡ **Performance** - Removed debug logging overhead for faster save operations
 - 🎉 **V2 Transformation Complete** - MVVM + Services architecture with 99% faster rendering
 
-See [Recent Bug Fixes](https://github.com/abbaye/WpfHexEditorControl#-recent-bug-fixes) for details.
+See [Recent Bug Fixes](https://github.com/abbaye/WpfHexEditorIDE#-recent-bug-fixes) for details.
 
 ## 🔗 External Links
 
-- **[GitHub Repository](https://github.com/abbaye/WpfHexEditorControl)** - Source code
+- **[GitHub Repository](https://github.com/abbaye/WpfHexEditorIDE)** - Source code
 - **[NuGet Package](https://www.nuget.org/packages/WPFHexaEditor/)** - Download package
-- **[Issue Tracker](https://github.com/abbaye/WpfHexEditorControl/issues)** - Report bugs
-- **[Discussions](https://github.com/abbaye/WpfHexEditorControl/discussions)** - Community support
+- **[Issue Tracker](https://github.com/abbaye/WpfHexEditorIDE/issues)** - Report bugs
+- **[Discussions](https://github.com/abbaye/WpfHexEditorIDE/discussions)** - Community support
 
 ## 🤝 Community
 

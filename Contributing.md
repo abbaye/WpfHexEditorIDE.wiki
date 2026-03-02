@@ -48,7 +48,7 @@ If applicable
 Minimal code to reproduce issue
 ```
 
-[Create Bug Report](https://github.com/abbaye/WpfHexEditorControl/issues/new?template=bug_report.md)
+[Create Bug Report](https://github.com/abbaye/WpfHexEditorIDE/issues/new?template=bug_report.md)
 
 ## ✨ Feature Requests
 
@@ -74,7 +74,7 @@ How might this work?
 Other approaches you've thought about
 ```
 
-[Request Feature](https://github.com/abbaye/WpfHexEditorControl/issues/new?template=feature_request.md)
+[Request Feature](https://github.com/abbaye/WpfHexEditorIDE/issues/new?template=feature_request.md)
 
 ## 💻 Contributing Code
 
@@ -83,8 +83,8 @@ Other approaches you've thought about
 1. **Fork the repository**
    ```bash
    # On GitHub: Click "Fork" button
-   git clone https://github.com/YOUR-USERNAME/WpfHexEditorControl.git
-   cd WpfHexEditorControl
+   git clone https://github.com/YOUR-USERNAME/WpfHexEditorIDE.git
+   cd WpfHexEditorIDE
    ```
 
 2. **Create a branch**
@@ -246,14 +246,14 @@ How has this been tested?
 ### Wiki Pages
 
 Improve or add wiki pages:
-1. Clone wiki repo: `git clone https://github.com/abbaye/WpfHexEditorControl.wiki.git`
+1. Clone wiki repo: `git clone https://github.com/abbaye/WpfHexEditorIDE.wiki.git`
 2. Edit markdown files
 3. Commit and push
 
 ### README Files
 
 Update project READMEs:
-- Main [README.md](https://github.com/abbaye/WpfHexEditorControl/blob/master/README.md)
+- Main [README.md](https://github.com/abbaye/WpfHexEditorIDE/blob/master/README.md)
 - Component READMEs in each folder
 - Sample application READMEs
 
@@ -364,4 +364,4 @@ Contributors are recognized in:
 
 **Thank you for making WPF HexEditor better!** 🎉
 
-Questions? Ask in [Discussions](https://github.com/abbaye/WpfHexEditorControl/discussions)
+Questions? Ask in [Discussions](https://github.com/abbaye/WpfHexEditorIDE/discussions)

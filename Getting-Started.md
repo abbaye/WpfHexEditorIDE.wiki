@@ -19,12 +19,12 @@ Install-Package WPFHexaEditor
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/abbaye/WpfHexEditorControl.git
+git clone https://github.com/abbaye/WpfHexEditorIDE.git
 ```
 
 2. Build the project:
 ```bash
-cd WpfHexEditorControl/Sources
+cd WpfHexEditorIDE/Sources
 dotnet build WPFHexaEditor/WpfHexEditorCore.csproj
 ```
 

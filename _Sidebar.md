@@ -25,5 +25,5 @@
 
 ### External Links
 - [📦 NuGet Package](https://www.nuget.org/packages/WPFHexaEditor/)
-- [💻 GitHub Repo](https://github.com/abbaye/WpfHexEditorControl)
-- [🐛 Issue Tracker](https://github.com/abbaye/WpfHexEditorControl/issues)
+- [💻 GitHub Repo](https://github.com/abbaye/WpfHexEditorIDE)
+- [🐛 Issue Tracker](https://github.com/abbaye/WpfHexEditorIDE/issues)

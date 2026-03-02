@@ -126,7 +126,7 @@ For detailed performance documentation including:
 - Zero-allocation patterns
 - Advanced optimization techniques
 
-**See the complete [Performance Guide](https://github.com/abbaye/WpfHexEditorControl/blob/master/PERFORMANCE_GUIDE.md)**
+**See the complete [Performance Guide](https://github.com/abbaye/WpfHexEditorIDE/blob/master/PERFORMANCE_GUIDE.md)**
 
 ## 🔗 Related Pages
 

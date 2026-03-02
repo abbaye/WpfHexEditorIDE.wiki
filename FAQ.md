@@ -20,7 +20,7 @@ Or download from [NuGet.org](https://www.nuget.org/packages/WPFHexaEditor/)
 
 ### Q: Can I use this in a WinForms application?
 
-**A:** Yes! Use `ElementHost` to embed the WPF control. See the [WinForms Sample](https://github.com/abbaye/WpfHexEditorControl/tree/master/Sources/Samples/WpfHexEditor.Sample.Winform)
+**A:** Yes! Use `ElementHost` to embed the WPF control. See the [WinForms Sample](https://github.com/abbaye/WpfHexEditorIDE/tree/master/Sources/Samples/WpfHexEditor.Sample.Winform)
 
 ```csharp
 var elementHost = new ElementHost
@@ -235,7 +235,7 @@ var provider = new ByteProvider("file.bin");
 var position = service.FindFirst(provider, pattern, 0);
 ```
 
-See [Service Usage Sample](https://github.com/abbaye/WpfHexEditorControl/tree/master/Sources/Samples/WpfHexEditor.Sample.ServiceUsage)
+See [Service Usage Sample](https://github.com/abbaye/WpfHexEditorIDE/tree/master/Sources/Samples/WpfHexEditor.Sample.ServiceUsage)
 
 ### Q: Are services thread-safe?
 
@@ -287,7 +287,7 @@ Check [NuGet](https://www.nuget.org/packages/WPFHexaEditor/) for updates.
 
 ### Q: How often are updates released?
 
-**A:** Updates are released as needed for bug fixes and new features. Watch the [GitHub repository](https://github.com/abbaye/WpfHexEditorControl) for notifications.
+**A:** Updates are released as needed for bug fixes and new features. Watch the [GitHub repository](https://github.com/abbaye/WpfHexEditorIDE) for notifications.
 
 ## 🤝 Contributing
 
@@ -304,7 +304,7 @@ Ways to contribute:
 
 ### Q: Where do I report bugs?
 
-**A:** Use the [GitHub Issue Tracker](https://github.com/abbaye/WpfHexEditorControl/issues)
+**A:** Use the [GitHub Issue Tracker](https://github.com/abbaye/WpfHexEditorIDE/issues)
 
 ## 📚 More Help
 
@@ -321,4 +321,4 @@ Ways to contribute:
 
 ---
 
-**Still have questions?** Ask in [GitHub Discussions](https://github.com/abbaye/WpfHexEditorControl/discussions)!
+**Still have questions?** Ask in [GitHub Discussions](https://github.com/abbaye/WpfHexEditorIDE/discussions)!
