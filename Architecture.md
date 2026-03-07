@@ -64,10 +64,20 @@ flowchart TD
 
     subgraph PluginLayer["Plugin System"]
         SDK["WpfHexEditor.SDK\nIWpfHexEditorPluginV2\nIIDEHostContext"]
-        Host["WpfHexEditor.PluginHost\nWpfPluginHost\nPluginManagerControl\nPluginMonitoring"]
+        Host["WpfHexEditor.PluginHost\nWpfPluginHost · PluginManagerControl\nPluginMonitoring · PluginWatchdog"]
         Sandbox["WpfHexEditor.PluginSandbox\nOut-of-process IPC"]
         Terminal["WpfHexEditor.Terminal\nTerminalPanel\nTerminalExportService"]
-        CoreTerm["WpfHexEditor.Core.Terminal\n31+ commands\nHxScriptEngine"]
+        CoreTerm["WpfHexEditor.Core.Terminal\n31+ commands · HxScriptEngine"]
+    end
+
+    subgraph FirstPartyPlugins["First-Party Plugins (.whxplugin)"]
+        P1["DataInspector"]
+        P2["StructureOverlay"]
+        P3["FileStatistics"]
+        P4["PatternAnalysis"]
+        P5["FileComparison"]
+        P6["ArchiveStructure"]
+        P7["CustomParserTemplate"]
     end
 
     subgraph Editors["Editors (IDocumentEditor)"]
@@ -78,17 +88,19 @@ flowchart TD
     end
 
     subgraph CoreLayer["Core Layer"]
-        Core["WpfHexEditor.Core\nByteProvider + 16 services"]
+        Core["WpfHexEditor.Core\nByteProvider + 21 services"]
         BinAnalysis["WpfHexEditor.BinaryAnalysis\n400+ format detection"]
         Definitions["WpfHexEditor.Definitions\n.whfmt format catalog"]
     end
 
     App --> IDEInfra
-    App --> PluginLayer
-    App --> Editors
+    App --> SDK
     SDK --> Host
     Host --> Sandbox
     Terminal --> CoreTerm
+    App --> Editors
+    App --> FirstPartyPlugins
+    FirstPartyPlugins -->|IWpfHexEditorPluginV2| Host
     HexEd --> Core
     Core --> BinAnalysis
     BinAnalysis --> Definitions
