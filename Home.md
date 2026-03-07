@@ -16,7 +16,7 @@ Think *Visual Studio for binary files* — with a VS-style docking engine, a plu
 flowchart LR
     subgraph IDE["WpfHexEditor IDE"]
         App["IDE Application\nWpfHexEditor.App"]
-        Editors["4 Editors\nHex · TBL · JSON · Code · Text · Image"]
+        Editors["6 Editors\nHex · TBL · JSON · Text · Image · Code"]
         Panels["12 Panels\nSolution Explorer · Terminal\nPlugin Manager · Plugin Monitoring · ..."]
         Plugins["Plugin System\nSDK + PluginHost\n7 first-party plugins"]
     end
@@ -33,11 +33,18 @@ flowchart LR
 
 | | |
 |--|--|
-| **[Getting Started](Getting-Started)** | Clone, build and run the IDE |
+| **[Getting Started](Getting-Started)** | Clone, build and run the IDE in minutes |
 | **[Architecture](Architecture)** | Complete IDE + control architecture with Mermaid diagrams |
+| ↳ [Docking Engine](Docking-Engine) | XAML setup, layout persistence, panel registration |
+| ↳ [Project System](Project-System) | `.whsln` / `.whproj`, migration pipeline, `IEditorPersistable` |
+| ↳ [Editor Registry](Editor-Registry) | `IDocumentEditor` contract, format-aware editor selection |
+| ↳ [ContentId Routing](ContentId-Routing) | Tab & panel ID mapping, duplicate prevention |
 | **[Plugin System](Plugin-System)** | Build your own plugin with the SDK |
 | **[Terminal](Terminal)** | 31+ commands, scripting, plugin API |
-| **[Plugin Monitoring](Plugin-Monitoring)** | Real-time CPU/memory charts |
+| **[Plugin Monitoring](Plugin-Monitoring)** | Real-time CPU/memory charts per plugin |
+| **[ByteProvider](ByteProvider)** | Virtual view, PositionMapper, undo/redo, smart save |
+| **[Rendering Engine](Rendering-Engine)** | DrawingContext pipeline, 99% faster than V1 |
+| **[Search Architecture](Search-Architecture)** | LRU cache, Boyer-Moore, SIMD, parallel search |
 | **[API Reference](API-Reference)** | HexEditor control public API |
 | **[FAQ](FAQ)** | Frequently asked questions |
 | **[Contributing](Contributing)** | How to contribute |
@@ -99,7 +106,7 @@ The `WpfHexEditor.HexEditor` UserControl can also be embedded in **any WPF appli
 - **99% faster** rendering — custom `DrawingContext` vs legacy ItemsControl
 - **10-100x faster** search — LRU cache + Boyer-Moore + SIMD + parallel multi-core
 - **80-90% less** memory — `Span<T>` + `ArrayPool`
-- **16 specialized services** — MVVM, 100% testable
+- **21 specialized services** — MVVM, 100% testable
 - **19 languages** — instant runtime switching
 - Handles files from **bytes to gigabytes**
 
