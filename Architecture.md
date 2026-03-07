@@ -6,25 +6,47 @@
 
 ## Table of Contents
 
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**🏗️ Foundation**
 - [Solution Structure](#solution-structure)
+
+**🖥️ IDE Application**
 - [IDE Application Layer](#ide-application-layer)
   - [Docking Engine](#docking-engine)
   - [Project System](#project-system)
   - [Editor Registry](#editor-registry)
   - [ContentId Routing](#contentid-routing)
+
+**🔌 Extensibility**
 - [Plugin System](#plugin-system)
   - [SDK Contracts](#sdk-contracts)
   - [Plugin Lifecycle](#plugin-lifecycle)
   - [Hot-Unload](#hot-unload)
 - [Terminal](#terminal)
+
+</td>
+<td width="50%" valign="top">
+
+**⚙️ HexEditor Engine**
 - [HexEditor Control](#hexeditor-control)
   - [ByteProvider System](#byteprovider-system)
   - [16 Services](#16-services)
   - [Rendering Engine](#rendering-engine)
   - [Search Architecture](#search-architecture)
+
+**🎨 UI & Quality**
 - [Themes](#themes)
+
+**📐 Engineering**
 - [Design Patterns](#design-patterns)
 - [Performance](#performance)
+
+</td>
+</tr>
+</table>
 
 ---
 
