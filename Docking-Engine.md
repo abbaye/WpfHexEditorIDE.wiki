@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart TD
-    Host["IDockHost\n(MainWindow)"]
+    Host["DockControl\n(XAML: dock:DockControl)"]
     DockTabControl["DockTabControl\nTab strip per zone"]
     AutoHideBar["AutoHideBar\nLeft / Right / Bottom"]
     AutoHideFlyout["AutoHideFlyout\nAnimated slide-in panel"]
@@ -58,21 +58,129 @@ flowchart TD
 
 ---
 
-## Layout Persistence
+## XAML Declaration
 
-Layout is serialized as a tree of `DockItemDto` objects to JSON.
+### 1. Add the namespace
 
-```csharp
-// Save layout (called by MainWindow on close)
-string json = DockLayoutSerializer.Serialize(dockHost);
-File.WriteAllText(layoutPath, json);
-
-// Restore layout (called by MainWindow on load)
-DockLayoutSerializer.Deserialize(dockHost, json, BuildContentForItem);
+```xml
+xmlns:dock="clr-namespace:WpfHexEditor.Docking.Wpf;assembly=WpfHexEditor.Docking.Wpf"
 ```
 
-The `BuildContentForItem` callback maps a `ContentId` string back to a WPF `FrameworkElement`.
-See [ContentId Routing](ContentId-Routing) for the full mapping table.
+### 2. Place DockControl in your Window
+
+```xml
+<Window x:Class="MyApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dock="clr-namespace:WpfHexEditor.Docking.Wpf;assembly=WpfHexEditor.Docking.Wpf">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />  <!-- Menu / toolbar -->
+            <RowDefinition Height="*" />     <!-- Docking area -->
+            <RowDefinition Height="Auto" />  <!-- Status bar -->
+        </Grid.RowDefinitions>
+
+        <!-- Docking engine — fills the entire editor area -->
+        <dock:DockControl Grid.Row="1"
+                          x:Name="DockHost"
+                          Margin="2" />
+    </Grid>
+</Window>
+```
+
+### 3. Wire up the code-behind
+
+```csharp
+public partial class MainWindow : Window
+{
+    private DockLayoutRoot _layout = null!;
+    private DockEngine     _engine = null!;
+
+    private void InitializeDocking()
+    {
+        // Provide the content factory: maps ContentId → WPF element
+        DockHost.ContentFactory    = CreateContentForItem;
+        DockHost.TabCloseRequested += OnTabCloseRequested;
+        DockHost.ActiveItemChanged += OnActiveDocumentChanged;
+
+        // Assign a layout — DockControl creates its DockEngine internally
+        DockHost.Layout = _layout;
+
+        // IMPORTANT: use the engine that DockControl created, not a separate one.
+        // Using a different engine leaves DockControl's internal content cache stale on close.
+        _engine = DockHost.Engine!;
+
+        DockHost.RebuildVisualTree();
+    }
+
+    // Content factory: called on layout restore and new tab creation
+    private object? CreateContentForItem(DockItem item) => item.ContentId switch
+    {
+        "panel-output"   => new OutputPanel(),
+        "panel-terminal" => new TerminalPanel(),
+        _                => null
+    };
+
+    private void OnTabCloseRequested(DockItem item)
+    {
+        _engine.Close(item);
+        DockHost.RebuildVisualTree();
+    }
+
+    private void OnActiveDocumentChanged(DockItem? item)
+    {
+        // Update status bar, menu state, etc.
+    }
+}
+```
+
+---
+
+## Layout Persistence
+
+The layout is represented as a `DockLayoutRoot` tree and serialized to JSON via `DockLayoutSerializer`.
+
+```csharp
+// --- Save ---
+string json = DockLayoutSerializer.Serialize(_layout);
+File.WriteAllText(layoutPath, json);
+
+// --- Restore ---
+DockLayoutRoot layout = DockLayoutSerializer.Deserialize(File.ReadAllText(layoutPath));
+DockHost.Layout = layout;
+_engine = DockHost.Engine!;
+DockHost.RebuildVisualTree();
+```
+
+### Auto-save timer (optional)
+
+```csharp
+var timer = new DispatcherTimer(DispatcherPriority.Background)
+{
+    Interval = TimeSpan.FromSeconds(30)
+};
+timer.Tick += (_, _) =>
+    File.WriteAllText(layoutPath, DockLayoutSerializer.Serialize(_layout));
+timer.Start();
+```
+
+### DockWorkspace helper
+
+For simpler scenarios, `DockWorkspace` wraps `DockControl` and exposes `SaveLayout()` / `LoadLayout()` directly:
+
+```csharp
+var workspace = new DockWorkspace(DockHost);
+
+// Save
+string json = workspace.SaveLayout();
+
+// Restore
+workspace.LoadLayout(json);
+```
+
+The `ContentFactory` callback maps each `ContentId` back to a WPF element on restore.
+See [ContentId Routing](ContentId-Routing) for the full ID mapping table.
 
 ---
 
@@ -110,23 +218,31 @@ case MyPanelContentId:
 ### 4. Open programmatically
 
 ```csharp
-// Via IDockHost directly
-dockHost.OpenOrFocus(MyPanelContentId, "My Panel", CreateMyPanelContent);
+// Add a new item to the layout, then rebuild
+var item = new DockItem
+{
+    ContentId = MyPanelContentId,
+    Title     = "My Panel"
+};
+_engine.AddToGroup(item, targetGroup: null); // null = default document group
+DockHost.RebuildVisualTree();
 
-// Via plugin UIRegistry
+// Via plugin UIRegistry (from a plugin)
 context.UIRegistry.ShowDockablePanel("my-panel");
 ```
 
----
-
-## Auto-Hide Usage
+### 5. Invalidate and refresh a panel
 
 ```csharp
-// Collapse a panel to the auto-hide bar (right edge)
-dockHost.MoveToAutoHide(MyPanelContentId, Dock.Right);
+// Force the content factory to recreate the element for a given ContentId
+DockHost.InvalidateContent(MyPanelContentId);
+DockHost.RebuildVisualTree();
+```
 
-// Expand an auto-hidden panel
-dockHost.ExpandAutoHide(MyPanelContentId);
+### 6. Sync layout sizes after programmatic resize
+
+```csharp
+DockHost.SyncLayoutSizes();
 ```
 
 ---
