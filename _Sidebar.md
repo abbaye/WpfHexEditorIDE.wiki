@@ -7,6 +7,10 @@
 
 ### IDE Documentation
 - **[Architecture](Architecture)**
+  - [Docking Engine](Docking-Engine)
+  - [Project System](Project-System)
+  - [Editor Registry](Editor-Registry)
+  - [ContentId Routing](ContentId-Routing)
 - **[Plugin System](Plugin-System)**
 - **[Terminal](Terminal)**
 - **[Plugin Monitoring](Plugin-Monitoring)**
@@ -16,6 +20,9 @@
 - **[Performance](Performance)**
 - **[Services](Services)**
 - **[Core Components](Core-Components)**
+- [ByteProvider](ByteProvider)
+- [Rendering Engine](Rendering-Engine)
+- [Search Architecture](Search-Architecture)
 
 ### Advanced
 - **[TBL Files](TBL-Files)**

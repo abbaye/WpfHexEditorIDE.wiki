@@ -15,10 +15,10 @@
 
 **🖥️ IDE Application**
 - [IDE Application Layer](#ide-application-layer)
-  - [Docking Engine](#docking-engine)
-  - [Project System](#project-system)
-  - [Editor Registry](#editor-registry)
-  - [ContentId Routing](#contentid-routing)
+  - [Docking Engine](Docking-Engine) ↗
+  - [Project System](Project-System) ↗
+  - [Editor Registry](Editor-Registry) ↗
+  - [ContentId Routing](ContentId-Routing) ↗
 
 **🔌 Extensibility**
 - [Plugin System](#plugin-system)
@@ -32,10 +32,10 @@
 
 **⚙️ HexEditor Engine**
 - [HexEditor Control](#hexeditor-control)
-  - [ByteProvider System](#byteprovider-system)
+  - [ByteProvider System](ByteProvider) ↗
   - [16 Services](#16-services)
-  - [Rendering Engine](#rendering-engine)
-  - [Search Architecture](#search-architecture)
+  - [Rendering Engine](Rendering-Engine) ↗
+  - [Search Architecture](Search-Architecture) ↗
 
 **🎨 UI & Quality**
 - [Themes](#themes)
@@ -151,46 +151,27 @@ WpfHexEditorControl.sln
 | `MainWindow.ProjectSystem.cs` | Solution open/close, project tree sync |
 | `MainWindow.Editors.cs` | Editor factory, ContentId routing, tab management |
 
-### Docking Engine
+### [Docking Engine](Docking-Engine)
 
 `WpfHexEditor.Docking.Wpf` is a **100% in-house** VS-style docking engine — zero third-party dependency.
 
-Features:
-- Float, dock, auto-hide, tab strip (left/right/bottom)
-- Colored tabs via `TabSettingsDialog`
-- 8 built-in themes with live switching
-- Layout persistence (serialize/deserialize `DockItemDto`)
-- `AutoHideBar` with snapshot preview on hover
-- `DockTabControl` — vertical drag triggers float instead of reorder
+Features: float · dock · auto-hide · tab strip · colored tabs · live themes · layout persistence · hover preview
 
-### Project System
+→ **[Full Docking Engine documentation with usage examples](Docking-Engine)**
 
-`.whsln` (solution) and `.whproj` (project) formats:
-- Virtual & physical folders
-- Format versioning with `IFormatMigrator` + `MigrationPipeline` (current: v2)
-- V1→V2 migration creates `.v{N}.bak` backup before writing
-- `ISolution.IsReadOnlyFormat` blocks save on unupgraded files
-- Per-file state persistence via `IEditorPersistable` (bookmarks, scroll, caret, encoding)
+### [Project System](Project-System)
 
-### Editor Registry
+`.whsln` (solution) and `.whproj` (project) formats with virtual folders, format versioning (`MigrationPipeline`), and per-file state persistence via `IEditorPersistable` (bookmarks, scroll, caret, encoding, unsaved edits).
 
-Every editor is a plugin implementing `IDocumentEditor`:
+→ **[Full Project System documentation with API examples](Project-System)**
 
-```
-IDocumentEditor
-├── CanUndo / CanRedo / Undo() / Redo()
-├── Copy() / Cut() / Paste()
-├── Save() / SaveAs() / IsDirty / IsReadOnly
-└── (optional) IEditorPersistable — bookmarks, scroll, encoding restore
-               IDiagnosticSource  — push errors to Error Panel
-```
+### [Editor Registry](Editor-Registry)
 
-`EditorRegistry.FindFactory(filePath, preferredEditorId?)` — preferred-first, fallback first-match:
-1. Check `EmbeddedFormatCatalog.preferredEditor` key from `.whfmt`
-2. Check `detection.isTextFormat` → text editor
-3. Fall back to HexEditor
+`EditorRegistry.FindFactory(filePath, preferredEditorId?)` — preferred-first, fallback first-match. Every editor implements `IDocumentEditor`; optional `IEditorPersistable` and `IDiagnosticSource`.
 
-### ContentId Routing
+→ **[Full Editor Registry documentation with IDocumentEditor contract](Editor-Registry)**
+
+### [ContentId Routing](ContentId-Routing)
 
 `BuildContentForItem()` maps `ContentId` strings to WPF factories on layout restore:
 
@@ -203,10 +184,9 @@ IDocumentEditor
 | `panel-plugin-monitoring` | PluginMonitoringPanel |
 | `panel-plugin-manager` | PluginManagerControl |
 | `panel-solution-explorer` | SolutionExplorerPanel |
-| `panel-parsed-fields` | ParsedFieldsPanel |
-| `panel-properties` | PropertiesPanel |
-| `panel-output` | OutputPanel |
 | `panel-errors` | ErrorPanel |
+
+→ **[Full ContentId Routing documentation with sequence diagrams](ContentId-Routing)**
 
 ---
 
@@ -312,37 +292,11 @@ Built-in command categories: Core · File System · Editor · Project/Solution �
 
 ## HexEditor Control
 
-### ByteProvider System
+### [ByteProvider System](ByteProvider)
 
-```mermaid
-flowchart TD
-    User["User sees virtual view"]
-    VM["HexEditorViewModel"]
-    BP["ByteProvider"]
-    PM["PositionMapper\nO(log n) segment tree"]
-    File["Physical File\nunchanged until Save()"]
+Virtual view over the physical file. Modifications, insertions, and deletions are tracked in memory via `PositionMapper` (O(log n) segment tree). `Save()` uses a fast in-place path (modifications only) or atomic `File.Replace()` (insertions/deletions). Full Command-pattern undo/redo.
 
-    subgraph Edits["Edit Tracking"]
-        Mods["Modifications\nDictionary&lt;long, byte&gt;"]
-        Ins["Insertions\nordered segments (LIFO)"]
-        Del["Deletions\nDictionary&lt;long, int&gt;"]
-    end
-
-    User --> VM
-    VM --> BP
-    BP --> PM
-    PM --> File
-    BP --> Edits
-```
-
-- **Virtual view**: user sees all edits immediately; file unchanged until `Save()`
-- **PositionMapper**: `PhysicalToVirtual()` / `VirtualToPhysical()` via O(log n) binary search
-- **Smart save**: modifications-only → fast in-place write; insertions/deletions → full rebuild with atomic `File.Replace()`
-
-- **Virtual view**: user sees edits immediately; file unchanged until `Save()`
-- **Position mapping**: `PhysicalToVirtual()` / `VirtualToPhysical()` via segment-based O(log n) algorithm
-- **Smart save**: modifications-only → fast in-place write (100x faster); insertions/deletions → full rebuild with temp file + `File.Replace()`
-- **Undo/Redo**: Command pattern — `ModifyCommand`, `InsertCommand`, `DeleteCommand`, `BatchCommand`
+→ **[Full ByteProvider documentation with API examples](ByteProvider)**
 
 ### 16 Services
 
@@ -365,41 +319,17 @@ flowchart TD
 | `EncodingService` | Stateless | Character encoding conversions |
 | `FormatDetectionService` | Stateless | 400+ format identification |
 
-### Rendering Engine
+### [Rendering Engine](Rendering-Engine)
 
-**DrawingContext-based** — direct pixel rendering, zero intermediate UI elements:
+`DrawingContext`-based — direct pixel rendering on a single `DrawingVisual`. 50 000 bytes rendered in ~30 ms vs ~3 000 ms with the legacy `ItemsControl` approach (**99% faster**). Only the visible region is drawn; on scroll, only the delta is redrawn.
 
-```
-Legacy (removed v2.6.0):  50,000 bytes → 50,000 TextBlocks → 3000 ms
-Modern:                   50,000 bytes → 1 DrawingVisual  →   30 ms  (99% faster)
-```
+→ **[Full Rendering Engine documentation](Rendering-Engine)**
 
-`HexViewport` renders visible region only. `VisibleLines` = viewport height / line height. On scroll, only the delta is redrawn.
+### [Search Architecture](Search-Architecture)
 
-### Search Architecture
+LRU cache + Boyer-Moore-Horspool + SIMD AVX2/SSE2 (single-byte) + `Parallel.ForEach` (files ≥ 10 MB). Repeat searches return instantly from cache (10–100× faster).
 
-```mermaid
-flowchart TD
-    Req["Search request\nbyte[] pattern"]
-    Cache["SearchCacheService\nLRU cache O(1)"]
-    Hit["Return cached positions\ninstant"]
-    Miss["FindReplaceService"]
-    Small["File < 10 MB\nSingle-thread\nBoyer-Moore-Horspool"]
-    Large["File ≥ 10 MB\nParallel.For\nacross ProcessorCount chunks"]
-    SIMD["Single-byte pattern?\n+ SIMD AVX2/SSE2\n4-8x faster"]
-    Store["Store in cache"]
-    Result["Return positions\n+ HighlightService marks matches"]
-
-    Req --> Cache
-    Cache -->|Hit| Hit
-    Cache -->|Miss| Miss
-    Miss --> Small
-    Miss --> Large
-    Large --> SIMD
-    Small --> Store
-    Large --> Store
-    Store --> Result
-```
+→ **[Full Search Architecture documentation with pipeline diagram](Search-Architecture)**
 
 ---
 
