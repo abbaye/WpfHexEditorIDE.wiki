@@ -33,7 +33,7 @@
 **⚙️ HexEditor Engine**
 - [HexEditor Control](#hexeditor-control)
   - [ByteProvider System](ByteProvider) ↗
-  - [16 Services](#16-services)
+  - [21 Services](#21-services)
   - [Rendering Engine](Rendering-Engine) ↗
   - [Search Architecture](Search-Architecture) ↗
 
@@ -298,26 +298,31 @@ Virtual view over the physical file. Modifications, insertions, and deletions ar
 
 → **[Full ByteProvider documentation with API examples](ByteProvider)**
 
-### 16 Services
+### 21 Services
 
-| Service | Type | Responsibility |
-|---------|------|----------------|
-| `ClipboardService` | Stateless | Copy/paste with 8+ formats |
-| `FindReplaceService` | Stateless | Boyer-Moore + LRU cache + SIMD + parallel |
-| `UndoRedoService` | Stateless | Command pattern stacks |
-| `SelectionService` | Stateless | Selection validation, get bytes |
-| `ByteModificationService` | Stateless | Insert/delete/modify |
-| `PositionService` | Stateless | Line/column calculations |
-| `HighlightService` | Stateful | Visual byte marking |
-| `BookmarkService` | Stateful | Bookmark management |
-| `TblService` | Stateful | ROM hack character tables |
-| `CustomBackgroundService` | Stateful | Color block overlays |
-| `StatusBarService` | Stateful | Status bar contributor |
-| `SearchCacheService` | Stateful | LRU search cache |
-| `ByteGroupingService` | Stateless | Multi-byte display (Bit16/32) |
-| `ByteOrderService` | Stateless | HiLo/LoHi byte order |
-| `EncodingService` | Stateless | Character encoding conversions |
-| `FormatDetectionService` | Stateless | 400+ format identification |
+| Service | Responsibility |
+|---------|----------------|
+| `ClipboardService` | Copy/paste with 8+ formats |
+| `FindReplaceService` | Boyer-Moore + SIMD + parallel search |
+| `AdvancedSearchService` | Extended search (wildcards, regex, structured patterns) |
+| `UndoRedoService` | Command-pattern undo/redo stacks |
+| `SelectionService` | Selection validation, get selected bytes |
+| `ByteModificationService` | Insert / delete / modify bytes |
+| `PositionService` | Line/column calculations |
+| `HighlightService` | Visual byte marking (search results, custom) |
+| `BookmarkService` | Bookmark management |
+| `BookmarkSearchService` | Search within bookmarks |
+| `BookmarkExportService` | Export bookmarks to various formats |
+| `TblService` | ROM hack character table mapping |
+| `CustomBackgroundService` | User-defined color block overlays |
+| `StructureOverlayService` | Parsed-field structure overlays |
+| `ComparisonService` | Byte-level file comparison (+ SIMD variant) |
+| `FileDiffService` | Diff view between two files |
+| `PatternRecognitionService` | Heuristic pattern analysis |
+| `VirtualizationService` | Virtual rendering / lazy row loading |
+| `LongRunningOperationService` | Cancellable async operations with progress |
+| `StateService` | Editor state snapshots |
+| `FormatDetectionService` | 400+ format identification |
 
 ### Rendering Engine
 
