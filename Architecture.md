@@ -1,308 +1,442 @@
-# Architecture Overview
+# Architecture — WPF HexEditor IDE
 
-WPF HexEditor uses a modern **service-based architecture** that separates business logic from UI concerns.
-
-> **📖 See Also:** [ARCHITECTURE_V2.md](../ARCHITECTURE_V2.md) - Detailed V2 architecture documentation with ByteProvider internals, LIFO insertion semantics, position mapping, and save operations
-
-## 🏗️ High-Level Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     HexEditor Control (UI)                  │
-│                    (6000+ lines refactored)                 │
-└───────────────────┬─────────────────────────────────────────┘
-                    │
-        ┌───────────┴───────────┐
-        │                       │
-┌───────▼────────┐    ┌────────▼─────────┐
-│  ByteProvider  │    │   10 Services    │
-│  (Data Layer)  │    │ (Business Logic) │
-└────────────────┘    └──────────────────┘
-```
-
-## 🎯 Service Layer (10 Services)
-
-The HexEditor delegates all business logic to specialized services:
-
-### Core Services (6)
-
-| Service | Responsibility | State |
-|---------|---------------|-------|
-| **ClipboardService** | Copy/paste/cut operations | Stateless |
-| **FindReplaceService** | Search with caching | Stateless |
-| **UndoRedoService** | History management | Stateless |
-| **SelectionService** | Selection validation | Stateless |
-| **HighlightService** | Visual byte marking | **Stateful** |
-| **ByteModificationService** | Insert/delete/modify | Stateless |
-
-### Additional Services (4)
-
-| Service | Responsibility | State |
-|---------|---------------|-------|
-| **BookmarkService** | Bookmark management | **Stateful** |
-| **TblService** | Character table handling | **Stateful** |
-| **PositionService** | Position calculations | Stateless |
-| **CustomBackgroundService** | Background colors | **Stateful** |
-
-## 📊 Architecture Diagram
-
-```
-HexEditor.xaml.cs (Main Control)
-│
-├─── ByteProvider (Data Access)
-│    ├── File/Stream I/O
-│    ├── Modification tracking
-│    └── Change history
-│
-└─── Services (Business Logic)
-     │
-     ├── ClipboardService
-     │   └── Methods: CopyToClipboard, CopyToStream, FillWithByte
-     │
-     ├── FindReplaceService
-     │   ├── Methods: FindFirst, FindNext, FindAll, ReplaceAll
-     │   └── Feature: Intelligent caching
-     │
-     ├── UndoRedoService
-     │   └── Methods: Undo, Redo, ClearAll, GetStacks
-     │
-     ├── SelectionService
-     │   └── Methods: ValidateSelection, GetBytes, SelectAll
-     │
-     ├── HighlightService (Stateful)
-     │   ├── Methods: AddHighLight, RemoveHighLight, IsHighlighted
-     │   └── State: Dictionary of highlighted positions
-     │
-     ├── ByteModificationService
-     │   └── Methods: ModifyByte, InsertByte, DeleteBytes
-     │
-     ├── BookmarkService (Stateful)
-     │   ├── Methods: Add, Remove, Navigate, Clear
-     │   └── State: List of bookmarks
-     │
-     ├── TblService (Stateful)
-     │   ├── Methods: LoadTbl, ConvertToString, FindMatch
-     │   └── State: Loaded character table
-     │
-     ├── PositionService
-     │   └── Methods: CalculateLine, ValidatePosition, Clamp
-     │
-     └── CustomBackgroundService (Stateful)
-         ├── Methods: AddBlock, RemoveBlock, GetBlocks
-         └── State: List of color blocks
-```
-
-## 🔄 Data Flow
-
-### 1. User Interaction Flow
-
-```
-User Action (UI)
-    ↓
-HexEditor Event Handler
-    ↓
-Service Method Call
-    ↓
-ByteProvider Operation
-    ↓
-Data Modified
-    ↓
-UI Update
-```
-
-### 2. Search Operation Flow
-
-```
-User: FindAll(pattern)
-    ↓
-HexEditor calls FindReplaceService
-    ↓
-Service checks cache
-    ├─ Hit: Return cached results
-    └─ Miss: Search ByteProvider
-        ↓
-    Store in cache
-        ↓
-    Return results
-        ↓
-HighlightService marks positions
-        ↓
-UI refreshes with highlights
-```
-
-### 3. Modification Flow
-
-```
-User: Modify byte at position 100
-    ↓
-ByteModificationService.ModifyByte()
-    ↓
-UndoRedoService.AddToStack()
-    ↓
-ByteProvider.AddByteModified()
-    ↓
-FindReplaceService.ClearCache()
-    ↓
-UI refresh
-```
-
-## 🎯 Design Patterns Used
-
-### 1. Service Layer Pattern
-- **Purpose:** Separate business logic from UI
-- **Implementation:** 10 specialized service classes
-- **Benefit:** Testable, reusable, maintainable
-
-### 2. Command Pattern
-- **Purpose:** Undo/redo support
-- **Implementation:** UndoRedoService with stacks
-- **Benefit:** Full history management
-
-### 3. Caching Pattern
-- **Purpose:** Optimize repeated searches
-- **Implementation:** FindReplaceService cache
-- **Benefit:** 10-100x faster repeated queries
-
-### 4. Strategy Pattern
-- **Purpose:** Multiple copy/paste modes
-- **Implementation:** CopyPasteMode enumeration
-- **Benefit:** Flexible data formats
-
-### 5. Observer Pattern
-- **Purpose:** Event-driven updates
-- **Implementation:** .NET events (ByteModified, etc.)
-- **Benefit:** Decoupled components
-
-## 💡 Stateless vs Stateful Services
-
-### Stateless Services (6)
-**Characteristics:**
-- No internal state
-- Pure functions
-- Thread-safe for reads
-- Easy to test
-
-**Examples:**
-```csharp
-// Stateless - no state to maintain
-var service = new SelectionService();
-var bytes = service.GetBytes(provider, start, stop);
-```
-
-### Stateful Services (4)
-**Characteristics:**
-- Maintain internal state
-- Instance-specific data
-- Must be disposed properly
-- Require careful testing
-
-**Examples:**
-```csharp
-// Stateful - maintains highlight dictionary
-var highlightService = new HighlightService();
-highlightService.AddHighLight(100, 10);
-bool isHighlighted = highlightService.IsHighlighted(105); // true
-```
-
-## 🔧 Integration Points
-
-### HexEditor → Services
-```csharp
-public partial class HexEditor
-{
-    private readonly UndoRedoService _undoRedoService = new();
-    private readonly FindReplaceService _findReplaceService = new();
-    // ... other services
-
-    public void Undo() => _undoRedoService.Undo(_provider);
-
-    public long FindFirst(byte[] pattern) =>
-        _findReplaceService.FindFirst(_provider, pattern, 0);
-}
-```
-
-### Services → ByteProvider
-```csharp
-public class SelectionService
-{
-    public byte[] GetBytes(ByteProvider provider, long start, long stop)
-    {
-        var length = stop - start + 1;
-        var bytes = new byte[length];
-
-        for (long i = 0; i < length; i++)
-        {
-            var (byteValue, success) = provider.GetByte(start + i);
-            if (success) bytes[i] = byteValue.Value;
-        }
-
-        return bytes;
-    }
-}
-```
-
-## 📈 Performance Benefits (v2.2+)
-
-| Operation | Before (v2.0) | After (v2.2+) | Improvement |
-|-----------|---------------|---------------|-------------|
-| Code Complexity | 6115 lines (god class) | 6000 + services | Maintainable |
-| Unit Testing | Difficult (UI coupled) | 80+ tests | Testable |
-| Search Cache | No caching | **LRU Cache** (O(1)) | **10-100x faster** |
-| Large File Search (> 100MB) | Single-thread | **Parallel (all cores)** | **2-4x faster** |
-| Memory Allocation | High GC pressure | Span<byte> + ArrayPool | **90% reduction** |
-| UI Responsiveness | Freezes on long ops | Async/Await | **100% responsive** |
-| Single-Byte Search | Scalar | **SIMD (AVX2/SSE2)** | **4-8x faster** |
-| Runtime Performance | Standard JIT | **PGO (.NET 8.0+)** | **10-30% boost** |
-| Startup Time | Standard | **ReadyToRun (AOT)** | **30-50% faster** |
-| Code Reuse | Monolithic | Service APIs | Reusable |
-
-### 🚀 Combined Performance Results
-
-When all optimizations are applied:
-- **10-100x faster** operations (depending on use case)
-- **95% less memory** allocation
-- **100% UI responsiveness** during long operations
-- **Scalable** to GB-sized files with multi-core utilization
-
-See [PERFORMANCE_GUIDE.md](../PERFORMANCE_GUIDE.md) for comprehensive documentation.
-
-## 🧪 Testability
-
-Services enable comprehensive unit testing:
-
-```csharp
-[Fact]
-public void SelectionService_ValidatesSelectionOrder()
-{
-    var service = new SelectionService();
-
-    // Act: Pass inverted selection
-    var (start, stop) = service.ValidateSelection(100, 50, 1000);
-
-    // Assert: Order is corrected
-    Assert.Equal(50, start);
-    Assert.Equal(100, stop);
-}
-```
-
-**See:** [Testing](Testing) page for complete guide
-
-## 🔗 Related Documentation
-
-- **[Services](Services)** - Detailed API reference for all 10 services
-- **[Core Components](Core-Components)** - ByteProvider and infrastructure
-- **[Testing](Testing)** - Unit testing guide
-- **[API Reference](API-Reference)** - HexEditor public API
-
-## 📊 Statistics
-
-- **10 Services** total
-- **~150+ public methods** across services
-- **~2500+ lines** of business logic extracted
-- **0 breaking changes** in public API
-- **80+ unit tests** for services
-- **6 stateless, 4 stateful** services
+**WpfHexEditor** is a full binary analysis IDE for Windows built entirely with WPF and .NET 8.0. This page documents the complete architecture — IDE application layer, plugin system, terminal, and HexEditor control internals.
 
 ---
 
-**Next:** Learn about individual [Services](Services) in detail
+## Table of Contents
+
+- [Solution Structure](#solution-structure)
+- [IDE Application Layer](#ide-application-layer)
+  - [Docking Engine](#docking-engine)
+  - [Project System](#project-system)
+  - [Editor Registry](#editor-registry)
+  - [ContentId Routing](#contentid-routing)
+- [Plugin System](#plugin-system)
+  - [SDK Contracts](#sdk-contracts)
+  - [Plugin Lifecycle](#plugin-lifecycle)
+  - [Hot-Unload](#hot-unload)
+- [Terminal](#terminal)
+- [HexEditor Control](#hexeditor-control)
+  - [ByteProvider System](#byteprovider-system)
+  - [16 Services](#16-services)
+  - [Rendering Engine](#rendering-engine)
+  - [Search Architecture](#search-architecture)
+- [Themes](#themes)
+- [Design Patterns](#design-patterns)
+- [Performance](#performance)
+
+---
+
+## High-Level Overview
+
+```mermaid
+flowchart TD
+    App["🖥️ WpfHexEditor.App\nIDE Application"]
+
+    subgraph IDEInfra["IDE Infrastructure"]
+        Docking["WpfHexEditor.Docking.Wpf\nVS-style docking engine"]
+        ProjectSys["WpfHexEditor.ProjectSystem\n.whsln / .whproj"]
+        Options["WpfHexEditor.Options\nSettings pages"]
+    end
+
+    subgraph PluginLayer["Plugin System"]
+        SDK["WpfHexEditor.SDK\nIWpfHexEditorPluginV2\nIIDEHostContext"]
+        Host["WpfHexEditor.PluginHost\nWpfPluginHost\nPluginManagerControl\nPluginMonitoring"]
+        Sandbox["WpfHexEditor.PluginSandbox\nOut-of-process IPC"]
+        Terminal["WpfHexEditor.Terminal\nTerminalPanel\nTerminalExportService"]
+        CoreTerm["WpfHexEditor.Core.Terminal\n31+ commands\nHxScriptEngine"]
+    end
+
+    subgraph Editors["Editors (IDocumentEditor)"]
+        HexEd["WpfHexEditor.HexEditor"]
+        TblEd["WpfHexEditor.Editor.TblEditor"]
+        JsonEd["WpfHexEditor.Editor.JsonEditor"]
+        TxtEd["WpfHexEditor.Editor.TextEditor"]
+    end
+
+    subgraph CoreLayer["Core Layer"]
+        Core["WpfHexEditor.Core\nByteProvider + 16 services"]
+        BinAnalysis["WpfHexEditor.BinaryAnalysis\n400+ format detection"]
+        Definitions["WpfHexEditor.Definitions\n.whfmt format catalog"]
+    end
+
+    App --> IDEInfra
+    App --> PluginLayer
+    App --> Editors
+    SDK --> Host
+    Host --> Sandbox
+    Terminal --> CoreTerm
+    HexEd --> Core
+    Core --> BinAnalysis
+    BinAnalysis --> Definitions
+```
+
+---
+
+## Solution Structure
+
+```
+WpfHexEditorControl.sln
+│
+├── WpfHexEditor.App               — Full IDE application (startup project)
+│
+├── — IDE Infrastructure —
+├── WpfHexEditor.Docking.Wpf       — Custom VS-style docking engine (100% in-house)
+├── WpfHexEditor.SDK               — Public plugin API
+├── WpfHexEditor.PluginHost        — Plugin runtime host
+├── WpfHexEditor.PluginSandbox     — Out-of-process plugin sandbox
+├── WpfHexEditor.Core.Terminal     — Command engine (31+ commands)
+├── WpfHexEditor.Terminal          — Terminal panel WPF UI
+├── WpfHexEditor.ProjectSystem     — Solution/project model
+├── WpfHexEditor.Options           — Options dialog pages
+├── WpfHexEditor.Panels.IDE        — Solution Explorer, Properties, Plugin Monitoring
+│
+├── — Editors —
+├── WpfHexEditor.Editor.Core       — IDocumentEditor contract + EditorRegistry
+├── WpfHexEditor.Editor.TblEditor  — TBL character table editor
+├── WpfHexEditor.Editor.JsonEditor — JSON editor with live validation
+├── WpfHexEditor.Editor.TextEditor — Text editor with syntax highlighting
+│   (CodeEditor is embedded inside WpfHexEditor.App)
+│
+├── — Core Control —
+├── WpfHexEditor.HexEditor         — WPF HexEditor UserControl
+├── WpfHexEditor.Core              — ByteProvider + 16 services
+├── WpfHexEditor.BinaryAnalysis    — 400+ format detection engine
+├── WpfHexEditor.Definitions       — Format definitions (.whfmt), language registry
+│
+├── — Plugins (first-party) —
+└── Sources/Plugins/
+    ├── WpfHexEditor.Plugins.DataInspector
+    ├── WpfHexEditor.Plugins.StructureOverlay
+    ├── WpfHexEditor.Plugins.FileStatistics
+    ├── WpfHexEditor.Plugins.PatternAnalysis
+    ├── WpfHexEditor.Plugins.FileComparison
+    ├── WpfHexEditor.Plugins.ArchiveStructure
+    └── WpfHexEditor.Plugins.CustomParserTemplate
+```
+
+---
+
+## IDE Application Layer
+
+`WpfHexEditor.App` hosts everything. `MainWindow` is split into partial classes by responsibility:
+
+| Partial class | Responsibility |
+|---------------|----------------|
+| `MainWindow.xaml.cs` | Docking layout, menu bindings, status bar |
+| `MainWindow.PluginSystem.cs` | Plugin init/shutdown, focus context |
+| `MainWindow.ProjectSystem.cs` | Solution open/close, project tree sync |
+| `MainWindow.Editors.cs` | Editor factory, ContentId routing, tab management |
+
+### Docking Engine
+
+`WpfHexEditor.Docking.Wpf` is a **100% in-house** VS-style docking engine — zero third-party dependency.
+
+Features:
+- Float, dock, auto-hide, tab strip (left/right/bottom)
+- Colored tabs via `TabSettingsDialog`
+- 8 built-in themes with live switching
+- Layout persistence (serialize/deserialize `DockItemDto`)
+- `AutoHideBar` with snapshot preview on hover
+- `DockTabControl` — vertical drag triggers float instead of reorder
+
+### Project System
+
+`.whsln` (solution) and `.whproj` (project) formats:
+- Virtual & physical folders
+- Format versioning with `IFormatMigrator` + `MigrationPipeline` (current: v2)
+- V1→V2 migration creates `.v{N}.bak` backup before writing
+- `ISolution.IsReadOnlyFormat` blocks save on unupgraded files
+- Per-file state persistence via `IEditorPersistable` (bookmarks, scroll, caret, encoding)
+
+### Editor Registry
+
+Every editor is a plugin implementing `IDocumentEditor`:
+
+```
+IDocumentEditor
+├── CanUndo / CanRedo / Undo() / Redo()
+├── Copy() / Cut() / Paste()
+├── Save() / SaveAs() / IsDirty / IsReadOnly
+└── (optional) IEditorPersistable — bookmarks, scroll, encoding restore
+               IDiagnosticSource  — push errors to Error Panel
+```
+
+`EditorRegistry.FindFactory(filePath, preferredEditorId?)` — preferred-first, fallback first-match:
+1. Check `EmbeddedFormatCatalog.preferredEditor` key from `.whfmt`
+2. Check `detection.isTextFormat` → text editor
+3. Fall back to HexEditor
+
+### ContentId Routing
+
+`BuildContentForItem()` maps `ContentId` strings to WPF factories on layout restore:
+
+| ContentId | Panel / Editor |
+|-----------|---------------|
+| `doc-welcome` | WelcomePanel |
+| `doc-proj-{itemId}` | Auto editor selection |
+| `doc-proj-{factoryId}-{itemId}` | Specific editor |
+| `panel-terminal` | TerminalPanel |
+| `panel-plugin-monitoring` | PluginMonitoringPanel |
+| `panel-plugin-manager` | PluginManagerControl |
+| `panel-solution-explorer` | SolutionExplorerPanel |
+| `panel-parsed-fields` | ParsedFieldsPanel |
+| `panel-properties` | PropertiesPanel |
+| `panel-output` | OutputPanel |
+| `panel-errors` | ErrorPanel |
+
+---
+
+## Plugin System
+
+### SDK Contracts
+
+`WpfHexEditor.SDK` exposes the public plugin API — plugins only reference this project:
+
+```
+IWpfHexEditorPluginV2
+├── string Id / Name / Version / Description
+├── void Init(IIDEHostContext context)
+├── void Activate()
+├── void Deactivate()
+└── void Dispose()
+
+IPluginWithOptions          — auto-registers an Options page
+IIDEHostContext             — gateway to all IDE services
+IUIRegistry                 — Show/Hide/Toggle/Focus dockable panels
+IDockingAdapter             — underlying docking operations
+IPluginEventBus             — subscribe/publish IDE-wide events
+
+Services available to plugins:
+IHexEditorService           — read bytes, search, go to offset
+ICodeEditorService          — access active code editor
+IOutputService              — write to Output panel
+IErrorPanelService          — post diagnostics (Info/Warning/Error)
+ISolutionExplorerService    — open files, query project tree
+IParsedFieldService         — read parsed fields from HexEditor
+ITerminalService            — execute commands, write output, export
+IFocusContextService        — query active editor focus
+IPermissionService          — check/request permissions
+IThemeService               — current theme, subscribe to changes
+IMarketplaceService         — (stub) browse/install plugins online
+```
+
+### Plugin Lifecycle
+
+```mermaid
+sequenceDiagram
+    participant Host as WpfPluginHost
+    participant ALC as PluginLoadContext (collectible ALC)
+    participant Plugin as IWpfHexEditorPluginV2
+    participant IDE as IIDEHostContext
+
+    Host->>ALC: Load assembly
+    ALC->>Plugin: new PluginImpl()
+    Host->>Plugin: Init(context)
+    Plugin->>IDE: RegisterPanel / Subscribe events / RegisterOptions
+    Host->>Plugin: Activate()
+    Note over Plugin: Plugin running
+    Host->>Plugin: Deactivate()
+    Host->>Plugin: Dispose()
+    Host->>ALC: Unload() — clears collectible ALC reference
+    Note over ALC: GC collects all plugin assemblies
+```
+
+- **Discover**: scans `%AppData%\WpfHexEditor\Plugins\` + `bin\Plugins\`
+- **Load**: `PluginLoadContext` — collectible `AssemblyLoadContext`
+- **Init**: register panels, commands, event subscriptions
+- **Activate/Deactivate**: called on enable/disable without restart
+- **Unload**: clears ALC reference → GC collects all plugin assemblies
+
+`PluginWatchdog.WrapAsync()` measures elapsed time per plugin call (returns `Task<TimeSpan>`).
+`PluginCrashHandler` catches exceptions → marks plugin `Faulted`.
+
+### Hot-Unload
+
+Each plugin loads into a **collectible `AssemblyLoadContext`**. Disable or reload in Plugin Manager triggers:
+1. `Deactivate()` + `Dispose()` on plugin instance
+2. `PluginEntry.Unload()` clears the ALC reference
+3. GC releases all plugin assemblies — **no IDE restart needed**
+
+---
+
+## Terminal
+
+```
+WpfHexEditor.Core.Terminal
+├── TerminalCommandRegistry   — 31+ built-in commands, tab completion
+├── CommandHistory            — persistent cross-session history
+├── HxScriptEngine            — .hxscript file execution
+├── ITerminalContext          — CWD, output writer, command dispatch
+└── ITerminalOutput           — WriteLine, WriteTable, Clear
+
+WpfHexEditor.Terminal
+├── TerminalPanel.xaml(.cs)   — RichTextBox output, input row, toolbar
+├── TerminalPanelViewModel    — implements ITerminalContext + ITerminalOutput
+├── TerminalExportService     — 6 export formats (txt/html/rtf/ansi/md/xml)
+└── TerminalMode              — Interactive / Script / ReadOnly
+
+WpfHexEditor.SDK
+├── ITerminalService          — plugin-facing contract
+└── PluginCapabilities.Terminal
+```
+
+Built-in command categories: Core · File System · Editor · Project/Solution · Panels · Plugins · Diagnostics
+
+`TerminalPanelViewModel` implements **both** `ITerminalContext` and `ITerminalOutput`, keeping the command engine decoupled from WPF.
+
+---
+
+## HexEditor Control
+
+### ByteProvider System
+
+```mermaid
+flowchart TD
+    User["User sees virtual view"]
+    VM["HexEditorViewModel"]
+    BP["ByteProvider"]
+    PM["PositionMapper\nO(log n) segment tree"]
+    File["Physical File\nunchanged until Save()"]
+
+    subgraph Edits["Edit Tracking"]
+        Mods["Modifications\nDictionary&lt;long, byte&gt;"]
+        Ins["Insertions\nordered segments (LIFO)"]
+        Del["Deletions\nDictionary&lt;long, int&gt;"]
+    end
+
+    User --> VM
+    VM --> BP
+    BP --> PM
+    PM --> File
+    BP --> Edits
+```
+
+- **Virtual view**: user sees all edits immediately; file unchanged until `Save()`
+- **PositionMapper**: `PhysicalToVirtual()` / `VirtualToPhysical()` via O(log n) binary search
+- **Smart save**: modifications-only → fast in-place write; insertions/deletions → full rebuild with atomic `File.Replace()`
+
+- **Virtual view**: user sees edits immediately; file unchanged until `Save()`
+- **Position mapping**: `PhysicalToVirtual()` / `VirtualToPhysical()` via segment-based O(log n) algorithm
+- **Smart save**: modifications-only → fast in-place write (100x faster); insertions/deletions → full rebuild with temp file + `File.Replace()`
+- **Undo/Redo**: Command pattern — `ModifyCommand`, `InsertCommand`, `DeleteCommand`, `BatchCommand`
+
+### 16 Services
+
+| Service | Type | Responsibility |
+|---------|------|----------------|
+| `ClipboardService` | Stateless | Copy/paste with 8+ formats |
+| `FindReplaceService` | Stateless | Boyer-Moore + LRU cache + SIMD + parallel |
+| `UndoRedoService` | Stateless | Command pattern stacks |
+| `SelectionService` | Stateless | Selection validation, get bytes |
+| `ByteModificationService` | Stateless | Insert/delete/modify |
+| `PositionService` | Stateless | Line/column calculations |
+| `HighlightService` | Stateful | Visual byte marking |
+| `BookmarkService` | Stateful | Bookmark management |
+| `TblService` | Stateful | ROM hack character tables |
+| `CustomBackgroundService` | Stateful | Color block overlays |
+| `StatusBarService` | Stateful | Status bar contributor |
+| `SearchCacheService` | Stateful | LRU search cache |
+| `ByteGroupingService` | Stateless | Multi-byte display (Bit16/32) |
+| `ByteOrderService` | Stateless | HiLo/LoHi byte order |
+| `EncodingService` | Stateless | Character encoding conversions |
+| `FormatDetectionService` | Stateless | 400+ format identification |
+
+### Rendering Engine
+
+**DrawingContext-based** — direct pixel rendering, zero intermediate UI elements:
+
+```
+Legacy (removed v2.6.0):  50,000 bytes → 50,000 TextBlocks → 3000 ms
+Modern:                   50,000 bytes → 1 DrawingVisual  →   30 ms  (99% faster)
+```
+
+`HexViewport` renders visible region only. `VisibleLines` = viewport height / line height. On scroll, only the delta is redrawn.
+
+### Search Architecture
+
+```mermaid
+flowchart TD
+    Req["Search request\nbyte[] pattern"]
+    Cache["SearchCacheService\nLRU cache O(1)"]
+    Hit["Return cached positions\ninstant"]
+    Miss["FindReplaceService"]
+    Small["File < 10 MB\nSingle-thread\nBoyer-Moore-Horspool"]
+    Large["File ≥ 10 MB\nParallel.For\nacross ProcessorCount chunks"]
+    SIMD["Single-byte pattern?\n+ SIMD AVX2/SSE2\n4-8x faster"]
+    Store["Store in cache"]
+    Result["Return positions\n+ HighlightService marks matches"]
+
+    Req --> Cache
+    Cache -->|Hit| Hit
+    Cache -->|Miss| Miss
+    Miss --> Small
+    Miss --> Large
+    Large --> SIMD
+    Small --> Store
+    Large --> Store
+    Store --> Result
+```
+
+---
+
+## Themes
+
+8 built-in themes, each a `ResourceDictionary` with complete brush key sets:
+
+| Theme | File |
+|-------|------|
+| Dark | `Themes/Dark/` |
+| Light | `Themes/Light/` |
+| VS2022Dark | `Themes/VS2022Dark/` |
+| DarkGlass | `Themes/DarkGlass/` |
+| Minimal | `Themes/Minimal/` |
+| Office | `Themes/Office/` |
+| Cyberpunk | `Themes/Cyberpunk/` |
+| VisualStudio | `Themes/VisualStudio/` |
+
+Brush key naming convention:
+- `Dock*` — docking engine chrome
+- `Panel*` / `PanelIcon*` — VS-style panel toolbars
+- `PM_*` — Plugin Monitoring panel
+- `ERR_*` — Error Panel
+- `PFP_*` — ParsedFields Panel
+
+---
+
+## Design Patterns
+
+| Pattern | Where Used |
+|---------|-----------|
+| **MVVM** | HexEditor, all panels, all editors, Plugin Monitoring |
+| **Plugin / Strategy** | `IDocumentEditor`, `IWpfHexEditorPluginV2`, `IEditorFactory` |
+| **Command** | Undo/Redo (ModifyCommand, InsertCommand, DeleteCommand, BatchCommand) |
+| **Repository** | `ByteProvider` — data access abstraction over file/stream/memory |
+| **Observer** | `IPluginEventBus`, `DependencyPropertyDescriptor.ValueChanged`, `INotifyPropertyChanged` |
+| **Factory** | `EditorRegistry.FindFactory()`, `PluginLoadContext` per plugin |
+| **Adapter** | `DockingAdapter` → `IDockingAdapter`, `UIRegistry` → `IUIRegistry` |
+| **Mediator** | `IIDEHostContext` — central service locator for plugins |
+| **Decorator** | `PluginWatchdog.WrapAsync()` — wraps plugin calls with timing |
+| **State** | `TerminalMode` (Interactive/Script/ReadOnly), `PluginState` (Loaded/Faulted/Disabled) |
+| **Pipeline** | `ImageTransformPipeline` — composable image transforms |
+| **Facade** | `WpfPluginHost` — orchestrates discovery, load, watchdog, crash handler |
+
+---
+
+## Performance
+
+| Metric | Result |
+|--------|--------|
+| Rendering | **99% faster** vs V1 (DrawingContext vs ItemsControl) |
+| Search (repeated) | **10-100x faster** (LRU cache) |
+| Search (large file) | **2-4x faster** (parallel multi-core) |
+| Single-byte search | **4-8x faster** (SIMD AVX2/SSE2) |
+| Memory allocation | **80-90% reduction** (Span\<T\> + ArrayPool) |
+| Save (modifications only) | **10-100x faster** (in-place fast path) |
+| Startup | **30-50% faster** (ReadyToRun AOT) |
+| Runtime (net8.0) | **10-30% boost** (Profile-Guided Optimization) |
+
+---
+
+**See also:** [Plugin System](Plugin-System) · [Terminal](Terminal) · [Getting Started](Getting-Started) · [API Reference](API-Reference)

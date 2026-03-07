@@ -1,29 +1,35 @@
-## 📚 Navigation
+## Navigation
 
 ### Getting Started
 - **[Home](Home)**
 - **[Getting Started](Getting-Started)**
 - **[FAQ](FAQ)**
 
-### Core Documentation
+### IDE Documentation
 - **[Architecture](Architecture)**
-- **[Performance ⚡](Performance)**
+- **[Plugin System](Plugin-System)**
+- **[Terminal](Terminal)**
+- **[Plugin Monitoring](Plugin-Monitoring)**
+
+### HexEditor Control
 - **[API Reference](API-Reference)**
+- **[Performance](Performance)**
 - **[Services](Services)**
 - **[Core Components](Core-Components)**
 
 ### Advanced
 - **[TBL Files](TBL-Files)**
+- **[Custom Background Blocks](How-to-use-CustomBackGroundBlock-(CBB)-in-code)**
 - **[Testing](Testing)**
 - **[Samples](Samples)**
 
 ### Development
 - **[Contributing](Contributing)**
-- **[Custom Background Blocks](How-to-use-CustomBackGroundBlock-(CBB)-in-code)**
 
 ---
 
-### External Links
-- [📦 NuGet Package](https://www.nuget.org/packages/WPFHexaEditor/)
-- [💻 GitHub Repo](https://github.com/abbaye/WpfHexEditorIDE)
-- [🐛 Issue Tracker](https://github.com/abbaye/WpfHexEditorIDE/issues)
+### Links
+- [GitHub](https://github.com/abbaye/WpfHexEditorIDE)
+- [Issues](https://github.com/abbaye/WpfHexEditorIDE/issues)
+- [Discussions](https://github.com/abbaye/WpfHexEditorIDE/discussions)
+- [Changelog](https://github.com/abbaye/WpfHexEditorIDE/blob/master/CHANGELOG.md)

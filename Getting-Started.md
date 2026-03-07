@@ -1,280 +1,228 @@
-# Getting Started with WPF HexEditor
+# Getting Started
 
-This guide will help you integrate WPF HexEditor into your application in minutes.
+This guide walks you through running the IDE and embedding the HexEditor control in your own project.
 
-## 📦 Installation
+---
 
-### Option 1: NuGet Package (Recommended)
+## Option A — Run the Full IDE
 
-```bash
-dotnet add package WPFHexaEditor
-```
+### 1. Clone
 
-Or via Package Manager Console:
-```powershell
-Install-Package WPFHexaEditor
-```
-
-### Option 2: From Source
-
-1. Clone the repository:
 ```bash
 git clone https://github.com/abbaye/WpfHexEditorIDE.git
 ```
 
-2. Build the project:
-```bash
-cd WpfHexEditorIDE/Sources
-dotnet build WPFHexaEditor/WpfHexEditorCore.csproj
+### 2. Open in Visual Studio 2022+
+
+Open `WpfHexEditorControl.sln`.
+
+### 3. Set Startup Project
+
+Right-click **WpfHexEditor.App** → **Set as Startup Project**.
+
+### 4. Run
+
+Press **F5**. The IDE opens with the Welcome Panel.
+
+```mermaid
+flowchart LR
+    Clone["git clone"] --> Open["Open .sln\nVisual Studio 2022"]
+    Open --> Startup["Set WpfHexEditor.App\nas Startup Project"]
+    Startup --> Run["F5 → IDE launches"]
+    Run --> Welcome["Welcome Panel\nwith recent files and changelog"]
 ```
-
-3. Reference `WPFHexaEditor.dll` in your project
-
-## 🎯 Basic Usage
-
-### Step 1: Add Namespace to XAML
-
-```xaml
-<Window x:Class="YourApp.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:hex="clr-namespace:WpfHexaEditor;assembly=WPFHexaEditor"
-        Title="Hex Editor" Height="450" Width="800">
-
-    <!-- Your content here -->
-
-</Window>
-```
-
-### Step 2: Add HexEditor Control
-
-```xaml
-<hex:HexEditor x:Name="HexEdit"
-               Width="Auto"
-               Height="Auto"
-               Margin="10"/>
-```
-
-### Step 3: Load a File (Code-Behind)
-
-```csharp
-public MainWindow()
-{
-    InitializeComponent();
-
-    // Load a file
-    HexEdit.FileName = @"C:\data\myfile.bin";
-}
-```
-
-## 📝 Simple Example
-
-### Complete XAML
-
-```xaml
-<Window x:Class="HexEditorApp.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:hex="clr-namespace:WpfHexaEditor;assembly=WPFHexaEditor"
-        Title="My Hex Editor" Height="600" Width="900">
-
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
-        <!-- Toolbar -->
-        <ToolBar Grid.Row="0">
-            <Button Content="Open" Click="OpenButton_Click"/>
-            <Button Content="Save" Click="SaveButton_Click"/>
-            <Separator/>
-            <Button Content="Undo" Click="UndoButton_Click"/>
-            <Button Content="Redo" Click="RedoButton_Click"/>
-        </ToolBar>
-
-        <!-- Hex Editor -->
-        <hex:HexEditor x:Name="HexEdit"
-                       Grid.Row="1"
-                       ByteModified="HexEdit_ByteModified"/>
-
-        <!-- Status Bar -->
-        <StatusBar Grid.Row="2">
-            <TextBlock x:Name="StatusText" Text="Ready"/>
-        </StatusBar>
-    </Grid>
-</Window>
-```
-
-### Complete Code-Behind
-
-```csharp
-using System.Windows;
-using Microsoft.Win32;
-
-namespace HexEditorApp
-{
-    public partial class MainWindow : Window
-    {
-        public MainWindow()
-        {
-            InitializeComponent();
-        }
-
-        private void OpenButton_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new OpenFileDialog();
-            if (dialog.ShowDialog() == true)
-            {
-                HexEdit.FileName = dialog.FileName;
-                StatusText.Text = $"Opened: {dialog.FileName}";
-            }
-        }
-
-        private void SaveButton_Click(object sender, RoutedEventArgs e)
-        {
-            HexEdit.SubmitChanges();
-            StatusText.Text = "Changes saved";
-        }
-
-        private void UndoButton_Click(object sender, RoutedEventArgs e)
-        {
-            HexEdit.Undo();
-        }
-
-        private void RedoButton_Click(object sender, RoutedEventArgs e)
-        {
-            HexEdit.Redo();
-        }
-
-        private void HexEdit_ByteModified(object sender, EventArgs e)
-        {
-            StatusText.Text = "Modified";
-        }
-    }
-}
-```
-
-## 🔧 Common Operations
-
-### Working with Files
-
-```csharp
-// Open file
-HexEdit.FileName = @"C:\data\file.bin";
-
-// Save changes
-HexEdit.SubmitChanges();
-
-// Close file
-HexEdit.CloseProvider();
-```
-
-### Working with Streams
-
-```csharp
-// Open stream
-using var stream = File.OpenRead("data.bin");
-HexEdit.Stream = stream;
-
-// Get stream
-var currentStream = HexEdit.Stream;
-```
-
-### Selection Operations
-
-```csharp
-// Select bytes
-HexEdit.SelectionStart = 100;
-HexEdit.SelectionStop = 200;
-
-// Get selected bytes
-byte[] selectedData = HexEdit.GetSelectionByteArray();
-
-// Fill selection with byte
-HexEdit.FillWithByte(0xFF);
-```
-
-### Search Operations
-
-```csharp
-// Find pattern
-byte[] pattern = new byte[] { 0x48, 0x65, 0x6C, 0x6C, 0x6F }; // "Hello"
-
-// Find first occurrence
-long position = HexEdit.FindFirst(pattern);
-
-// Find all occurrences
-var positions = HexEdit.FindAll(pattern, true); // true = highlight
-```
-
-### Undo/Redo
-
-```csharp
-// Undo last change
-HexEdit.Undo();
-
-// Redo
-HexEdit.Redo();
-
-// Clear history
-HexEdit.ClearUndoChange();
-
-// Check if can undo
-bool canUndo = HexEdit.UndoCount > 0;
-```
-
-## 🎨 Basic Customization
-
-```csharp
-// Set byte per line
-HexEdit.BytePerLine = 16;
-
-// Set read-only mode
-HexEdit.ReadOnlyMode = true;
-
-// Enable insert mode
-HexEdit.AllowByteInsertion = true;
-
-// Set colors
-HexEdit.Foreground = Brushes.White;
-HexEdit.Background = Brushes.Black;
-HexEdit.SelectionBrush = Brushes.Blue;
-```
-
-## 📚 Next Steps
-
-- **[API Reference](API-Reference)** - Complete property and method reference
-- **[Samples](Samples)** - Working examples for advanced features
-- **[Architecture](Architecture)** - Understanding the service layer
-- **[Services](Services)** - Using services directly in your code
-
-## ⚠️ Common Issues
-
-### Issue: File is locked
-**Solution:** Ensure file isn't open in another application
-
-### Issue: OutOfMemoryException
-**Solution:** Enable read-only mode for very large files:
-```csharp
-HexEdit.ReadOnlyMode = true;
-```
-
-### Issue: Changes not saved
-**Solution:** Call `SubmitChanges()` to persist modifications:
-```csharp
-HexEdit.SubmitChanges();
-```
-
-## 💡 Tips
-
-- Use `ByteModified` event to track changes
-- Enable `AllowByteInsertion` for dynamic file size
-- Set `BytePerLine` to 8, 16, or 32 for optimal display
-- Use `ReadOnlyMode` for viewing large files
-- Call `SubmitChanges()` to save, or changes remain in memory
 
 ---
 
-**Ready for more?** Check out the [Samples](Samples) page for advanced usage examples!
+## IDE Quick Tour
+
+### Open a File
+
+**File → Open File** (`Ctrl+O`) or drag any binary file onto the editor area.
+
+The IDE auto-detects the format from 400+ `.whfmt` definitions and routes it to the best editor:
+- Binary / unknown → **HexEditor**
+- JSON / XML / code → **Code Editor**
+- Image (PNG, BMP, JPEG…) → **Image Viewer**
+- ZIP / archive → **Structure Editor**
+
+### Open a Project
+
+**File → Open Project / Solution** → select a `.whsln` or `.whproj` file.
+
+The Solution Explorer populates with the project tree. You can also drag `.whsln` files directly onto the IDE.
+
+### Create a New File
+
+**File → New File** → choose a template (Binary, TBL, JSON, Text).
+
+---
+
+## IDE Layout
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│  Menu bar  │  Toolbar  │                               │ Status │
+├────────────┴───────────┴───────────────────────────────┴───────┤
+│ Solution   │                                                     │
+│ Explorer   │           Document / Editor Area                    │
+│  (left)    │         (tabs, floating windows)                    │
+│            │                                                     │
+├────────────┤─────────────────────────────────────────────────────┤
+│ Properties │    Terminal / Output / Error / Plugin panels        │
+│  (bottom)  │              (bottom dock group)                    │
+└────────────┴─────────────────────────────────────────────────────┘
+```
+
+All panels can be **dragged, floated, auto-hidden, or tabbed** anywhere in the layout.
+
+---
+
+## Key Shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+O` | Open file |
+| `Ctrl+S` | Save active file |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
+| `Ctrl+F` | Quick search bar (inline) |
+| `Ctrl+Shift+F` | Advanced search dialog |
+| `Ctrl+`` ` | Toggle terminal |
+| `F4` | Toggle Properties panel |
+| `Ctrl+Shift+P` | Plugin Manager |
+
+---
+
+## Option B — Embed the HexEditor Control
+
+### 1. Add Project References
+
+```xml
+<ItemGroup>
+  <ProjectReference Include="..\WpfHexEditor.Core\WpfHexEditor.Core.csproj" />
+  <ProjectReference Include="..\WpfHexEditor.HexEditor\WpfHexEditor.HexEditor.csproj" />
+</ItemGroup>
+```
+
+### 2. Add to XAML
+
+```xml
+<Window xmlns:hex="clr-namespace:WpfHexEditor.HexEditor;assembly=WpfHexEditor.HexEditor">
+  <hex:HexEditor x:Name="HexEdit" FileName="data.bin" />
+</Window>
+```
+
+### 3. Code-Behind Basics
+
+```csharp
+// Open file
+HexEdit.FileName = @"C:\data\myfile.bin";
+
+// Read a byte
+byte value = HexEdit.GetByte(0x100);
+
+// Modify a byte
+HexEdit.ModifyByte(0xFF, 0x100);
+
+// Save
+HexEdit.Save();
+
+// Undo
+if (HexEdit.CanUndo) HexEdit.Undo();
+```
+
+### 4. Async Open (large files)
+
+```csharp
+var progress = new Progress<double>(p => progressBar.Value = p);
+await HexEdit.OpenAsync("large.bin", progress);
+```
+
+---
+
+## Write Your First Plugin
+
+### 1. Create a class library targeting `net8.0-windows`
+
+```bash
+dotnet new classlib -n MyPlugin -f net8.0-windows
+```
+
+### 2. Reference the SDK
+
+```xml
+<ProjectReference Include="..\WpfHexEditor.SDK\WpfHexEditor.SDK.csproj" />
+```
+
+### 3. Implement the plugin
+
+```csharp
+using WpfHexEditor.SDK;
+
+public class MyPlugin : IWpfHexEditorPluginV2
+{
+    public string Id          => "com.example.myplugin";
+    public string Name        => "My Plugin";
+    public string Version     => "1.0.0";
+    public string? Description => "My first plugin";
+
+    private IIDEHostContext? _ctx;
+
+    public void Init(IIDEHostContext context)
+    {
+        _ctx = context;
+        context.UIRegistry.RegisterPanel("my-panel", "My Panel", () => new MyPanelView());
+        context.OutputService.WriteLine("My Plugin loaded.");
+    }
+
+    public void Activate()   => _ctx?.UIRegistry.ShowDockablePanel("my-panel");
+    public void Deactivate() => _ctx?.UIRegistry.HideDockablePanel("my-panel");
+    public void Dispose()    { }
+}
+```
+
+### 4. Create manifest.json
+
+```json
+{
+  "id":         "com.example.myplugin",
+  "name":       "My Plugin",
+  "version":    "1.0.0",
+  "entryPoint": "MyPlugin.dll"
+}
+```
+
+### 5. Copy to plugin folder and run
+
+Copy the output folder to `%AppData%\WpfHexEditor\Plugins\com.example.myplugin\` and restart the IDE.
+
+👉 See [Plugin System](Plugin-System) for full packaging with `whxpack` CLI.
+
+---
+
+## Use the Terminal
+
+Open the terminal (`Ctrl+`` `) and try:
+
+```
+help                        # list all commands
+list-files                  # list files in current directory
+open-file C:\data\test.bin  # open a file
+search DE AD BE EF          # search in active HexEditor
+read-hex 0x0 16             # read 16 bytes at offset 0
+plugin-list                 # list loaded plugins
+status                      # IDE status summary
+```
+
+👉 See [Terminal](Terminal) for the full command reference.
+
+---
+
+## Next Steps
+
+- **[Architecture](Architecture)** — understand how the IDE is built
+- **[Plugin System](Plugin-System)** — build and package plugins
+- **[Terminal](Terminal)** — commands, scripting, plugin API
+- **[Plugin Monitoring](Plugin-Monitoring)** — monitor plugin performance
+- **[API Reference](API-Reference)** — complete HexEditor control API
+- **[FAQ](FAQ)** — common questions and troubleshooting
