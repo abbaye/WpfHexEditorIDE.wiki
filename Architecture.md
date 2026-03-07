@@ -151,7 +151,7 @@ WpfHexEditorControl.sln
 | `MainWindow.ProjectSystem.cs` | Solution open/close, project tree sync |
 | `MainWindow.Editors.cs` | Editor factory, ContentId routing, tab management |
 
-### [Docking Engine](Docking-Engine)
+### Docking Engine
 
 `WpfHexEditor.Docking.Wpf` is a **100% in-house** VS-style docking engine — zero third-party dependency.
 
@@ -159,19 +159,19 @@ Features: float · dock · auto-hide · tab strip · colored tabs · live themes
 
 → **[Full Docking Engine documentation with usage examples](Docking-Engine)**
 
-### [Project System](Project-System)
+### Project System
 
 `.whsln` (solution) and `.whproj` (project) formats with virtual folders, format versioning (`MigrationPipeline`), and per-file state persistence via `IEditorPersistable` (bookmarks, scroll, caret, encoding, unsaved edits).
 
 → **[Full Project System documentation with API examples](Project-System)**
 
-### [Editor Registry](Editor-Registry)
+### Editor Registry
 
 `EditorRegistry.FindFactory(filePath, preferredEditorId?)` — preferred-first, fallback first-match. Every editor implements `IDocumentEditor`; optional `IEditorPersistable` and `IDiagnosticSource`.
 
 → **[Full Editor Registry documentation with IDocumentEditor contract](Editor-Registry)**
 
-### [ContentId Routing](ContentId-Routing)
+### ContentId Routing
 
 `BuildContentForItem()` maps `ContentId` strings to WPF factories on layout restore:
 
@@ -292,7 +292,7 @@ Built-in command categories: Core · File System · Editor · Project/Solution �
 
 ## HexEditor Control
 
-### [ByteProvider System](ByteProvider)
+### ByteProvider System
 
 Virtual view over the physical file. Modifications, insertions, and deletions are tracked in memory via `PositionMapper` (O(log n) segment tree). `Save()` uses a fast in-place path (modifications only) or atomic `File.Replace()` (insertions/deletions). Full Command-pattern undo/redo.
 
@@ -319,13 +319,13 @@ Virtual view over the physical file. Modifications, insertions, and deletions ar
 | `EncodingService` | Stateless | Character encoding conversions |
 | `FormatDetectionService` | Stateless | 400+ format identification |
 
-### [Rendering Engine](Rendering-Engine)
+### Rendering Engine
 
 `DrawingContext`-based — direct pixel rendering on a single `DrawingVisual`. 50 000 bytes rendered in ~30 ms vs ~3 000 ms with the legacy `ItemsControl` approach (**99% faster**). Only the visible region is drawn; on scroll, only the delta is redrawn.
 
 → **[Full Rendering Engine documentation](Rendering-Engine)**
 
-### [Search Architecture](Search-Architecture)
+### Search Architecture
 
 LRU cache + Boyer-Moore-Horspool + SIMD AVX2/SSE2 (single-byte) + `Parallel.ForEach` (files ≥ 10 MB). Repeat searches return instantly from cache (10–100× faster).
 
