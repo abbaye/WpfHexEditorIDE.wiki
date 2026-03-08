@@ -1,6 +1,6 @@
 # Terminal Panel
 
-The integrated terminal provides a command-line interface inside the IDE — 31+ built-in commands, `.hxscript` file execution, colored output, and a plugin API.
+The integrated terminal provides a command-line interface inside the IDE — **38 built-in HxTerminal commands**, a full **embedded PowerShell shell**, `.hxscript` file execution, colored output, and a plugin API.
 
 ---
 
@@ -8,9 +8,8 @@ The integrated terminal provides a command-line interface inside the IDE — 31+
 
 | Method | Action |
 |--------|--------|
-| `Ctrl+`` ` | Toggle terminal |
 | **Tools → Terminal** | Open / focus |
-| `open-panel terminal` | From another terminal command |
+| `openpanel terminal` | From another terminal command |
 
 ---
 
@@ -19,7 +18,7 @@ The integrated terminal provides a command-line interface inside the IDE — 31+
 ```mermaid
 flowchart TD
     subgraph Core["WpfHexEditor.Core.Terminal"]
-        Reg["TerminalCommandRegistry\n31+ commands + tab completion"]
+        Reg["TerminalCommandRegistry\n38 built-in commands + tab completion"]
         Hist["CommandHistory\npersistent cross-session"]
         Script["HxScriptEngine\n.hxscript file execution"]
         ICtx["ITerminalContext\nCWD · output · dispatch"]
@@ -28,9 +27,10 @@ flowchart TD
 
     subgraph WPF["WpfHexEditor.Terminal"]
         Panel["TerminalPanel.xaml\nRichTextBox output · input row · toolbar"]
-        VM["TerminalPanelViewModel\nimplements ITerminalContext + ITerminalOutput"]
+        VM["TerminalPanelViewModel\nITerminalContext + ITerminalOutput"]
         Export["TerminalExportService\n6 export formats"]
-        Mode["TerminalMode\nInteractive · Script · ReadOnly"]
+        Mode["TerminalMode\nHxTerminal · PowerShell"]
+        PS["PowerShell process\npwsh.exe / powershell.exe\nstdin/stdout/stderr piped"]
     end
 
     subgraph SDKLayer["WpfHexEditor.SDK"]
@@ -41,66 +41,144 @@ flowchart TD
     VM --> Hist
     VM --> Script
     VM --> Export
+    VM --> PS
     Panel --> VM
     ITS --> VM
 ```
 
 ---
 
-## Terminal Modes
+## Shell Modes
 
-| Mode | Prompt | Description |
-|------|--------|-------------|
-| **Interactive** | `HX>` | Normal — user types and runs commands |
-| **Script** | `SCR>` | Running a `.hxscript` — input disabled |
-| **ReadOnly** | `RO>` | Output-only — no input accepted |
+The terminal has two independent shell modes selectable via the **mode dropdown** in the toolbar:
 
-Switch via toolbar or: `set-mode interactive`
+| Mode | Label | Description |
+|------|-------|-------------|
+| **HxTerminal** | `HxTerminal` | Built-in IDE command engine — 38 commands, `.hxscript` support, tab completion |
+| **PowerShell** | `PowerShell` | Full embedded PowerShell process (`pwsh.exe` / `powershell.exe`) with stdin/stdout/stderr piping |
 
 ---
 
-## Built-In Commands
+## PowerShell Integration
+
+### How it works
+
+When you select **PowerShell** in the mode dropdown the terminal:
+
+1. Resolves `pwsh.exe` (PowerShell 7+) or falls back to `powershell.exe` (Windows PowerShell 5.x)
+2. Starts the process with `-NoLogo -NoExit` and fully redirected stdin / stdout / stderr
+3. Pipes your typed input directly to PowerShell's stdin — live interactive shell
+4. Streams stdout (white) and stderr (red) asynchronously into the output view
+
+```
+[PowerShell started: C:\Program Files\PowerShell\7\pwsh.exe]
+PS C:\Users\you> Get-Item firmware.bin | Select-Object Length
+PS C:\Users\you> [System.IO.File]::ReadAllBytes("firmware.bin")[0..15]
+```
+
+### Encoding
+
+Select the output encoding via the **UTF-8 / Windows-1252 / ASCII** toolbar dropdown. Default is UTF-8 (BOM-free). Change before switching to PowerShell mode if your profile uses a different code page.
+
+### Mode switching
+
+| Action | Result |
+|--------|--------|
+| Dropdown → **PowerShell** | Starts PS process; shows `[PowerShell started: ...]` |
+| Dropdown → **HxTerminal** | Sends `exit` to stdin, waits 300 ms, kills if needed; shows `[Switched to HxTerminal]` |
+| PowerShell exits naturally | Auto-reverts to HxTerminal |
+
+### Requirements
+
+| Requirement | Details |
+|-------------|---------|
+| PowerShell 7+ (recommended) | `winget install Microsoft.PowerShell` |
+| Windows PowerShell 5.x (fallback) | Built into Windows — no install needed |
+
+### Editing .ps1 files
+
+`.ps1` / `.psm1` / `.psd1` files open in the **Code Editor** with syntax highlighting (`PowerShell.whfmt` + `shell.whlang`). Edit scripts in the IDE, run them from the PowerShell terminal tab:
+
+```powershell
+PS C:\Scripts> .\analysis.ps1 -Target C:\Data\firmware.bin
+```
+
+---
+
+## HxTerminal Commands (38)
+
+> **Naming convention:** Commands are lowercase, no spaces (e.g. `closefile`, `openpanel`).
+> Exceptions using hyphens: `plugin-list`, `read-hex`, `run-script`, `list-open`, `send-error`, `send-output`.
 
 ### Core
 | Command | Description |
 |---------|-------------|
-| `clear` | Clear output |
-| `echo <text>` | Print text |
-| `exit` | Close terminal |
-| `help [cmd]` | List commands or show help |
+| `clear` | Clear terminal output |
+| `echo <text>` | Print text to the terminal |
+| `exit` | Close the terminal panel session |
+| `help [cmd]` | List all commands or show help for a specific command |
 | `history` | Show command history |
-| `version` | Show IDE version |
+| `version` | Show IDE and terminal version |
 
 ### File System
 | Command | Description |
 |---------|-------------|
-| `copy-file <src> <dst>` | Copy a file |
-| `delete-file <path>` | Delete a file |
-| `list-files [--filter <pat>]` | List files |
-| `open-file <path>` | Open in IDE |
-| `open-folder <path>` | Open in Explorer |
+| `copyfile <src> <dst>` | Copy a file from source to destination |
+| `deletefile <path>` | Delete a file from disk |
+| `listfiles [--filter <pat>]` | List files in a directory (default: working dir) |
+| `list-open` | List all currently open files in the IDE |
+| `open <path>` | Open a file in the active editor |
+| `openfolder <path>` | Open a folder in Solution Explorer |
 
 ### Editor
 | Command | Description |
 |---------|-------------|
-| `close-file` | Close active tab |
-| `read-hex <offset> [count]` | Read bytes from active HexEditor |
-| `save-file` | Save active file |
-| `save-as <path>` | Save to new path |
-| `search <hex>` | Search in active HexEditor |
-| `write-hex <offset> <bytes>` | Write bytes |
+| `closefile [name]` | Close the active file or a named open file |
+| `read-hex <offset> [count]` | Display hex bytes from the active HexEditor |
+| `savefile [name]` | Save the active file (or a named open file) |
+| `saveas <path>` | Save the active file under a new path |
+| `search <hex/text>` | Search hex pattern or text in the active HexEditor |
+| `selectfile <name>` | Select (highlight) a file in Solution Explorer |
+| `writehex <offset> <bytes>` | Write hex bytes to a position in the active HexEditor |
 
 ### Project / Solution
-`close-project` · `close-solution` · `open-project` · `open-solution` · `reload-solution`
+| Command | Description |
+|---------|-------------|
+| `closeproject <name>` | Close a project by name |
+| `closesolution` | Close the active solution |
+| `openproject <name>` | Activate a project node in Solution Explorer |
+| `opensolution <path>` | Open a solution file in the IDE |
+| `reloadsolution` | Reload the active solution from disk |
 
 ### Panels
-`append-panel` · `clear-panel` · `close-panel` · `focus-panel` · `open-panel` · `toggle-panel`
+| Command | Description |
+|---------|-------------|
+| `appendpanel <panel> <text>` | Append text to an IDE panel (output, errors) |
+| `clearpanel <panel>` | Clear the content of a named IDE panel |
+| `closepanel <uiId>` | Close (hide) a dockable panel by its UI id |
+| `focuspanel <uiId>` | Give keyboard focus to a dockable panel |
+| `openpanel <uiId>` | Show a dockable panel by its UI id |
+| `togglepanel <uiId>` | Toggle visibility of a dockable panel |
 
 ### Plugins
-`plugin-list` · `run-plugin <id>`
+| Command | Description |
+|---------|-------------|
+| `plugin-list` | List all installed plugins and their state |
+| `runplugin <id>` | Execute a terminal command contributed by a plugin |
+
+### Scripts
+| Command | Description |
+|---------|-------------|
+| `run-script <path>` | Execute a `.hxscript` file |
 
 ### Diagnostics
-`export-log` · `send-error` · `send-output` · `set-mode` · `show-errors` · `show-logs` · `status` · `terminal-info`
+| Command | Description |
+|---------|-------------|
+| `send-error <msg>` | Send an error message to the Error panel |
+| `send-output <msg>` | Send a message to the Output panel |
+| `showerrors [n]` | Display the last N error panel entries (default: 20) |
+| `showlogs [n]` | Display the last N output panel log lines (default: 20) |
+| `status` | Show current IDE state (active document, working dir, etc.) |
 
 ---
 
@@ -110,7 +188,7 @@ Switch via toolbar or: `set-mode interactive`
 |-----|--------|
 | `Enter` | Execute |
 | `↑` / `↓` | History navigation |
-| `Tab` | Auto-complete |
+| `Tab` | Auto-complete (HxTerminal mode only) |
 | `Ctrl+C` | Copy selected |
 | `Ctrl+L` | Clear (same as `clear`) |
 | `Escape` | Clear input line |
@@ -119,28 +197,44 @@ Switch via toolbar or: `set-mode interactive`
 
 ## HxScript Files
 
-```bash
-# Execute a script
-open-file C:\Scripts\analysis.hxscript
+`.hxscript` files contain HxTerminal commands executed sequentially. Use `run-script` to run them.
+
+```
+run-script C:\Scripts\analysis.hxscript
 ```
 
 Example `.hxscript`:
 ```
-open-file C:\Data\firmware.bin
+open C:\Data\firmware.bin
 search DE AD BE EF
 read-hex 0x1000 256
-export-log C:\Logs\firmware.txt
+send-output Analysis complete
 ```
+
+---
+
+## Toolbar Options
+
+| Control | Description |
+|---------|-------------|
+| Mode dropdown | Switch between **HxTerminal** and **PowerShell** |
+| Encoding dropdown | Output encoding for PowerShell mode (UTF-8 / Windows-1252 / ASCII) |
+| Word wrap toggle | Wrap long lines in output |
+| Timestamps toggle | Prefix each output line with `[HH:mm:ss]` |
+| Font size +/− | Increase or decrease output font size (8–28 pt) |
+| Auto-scroll toggle | Keep output scrolled to the latest line |
+| Pause button | Pause output streaming (buffered internally) |
+| Export button | Export session to file |
 
 ---
 
 ## Plugin API
 
 ```csharp
-ITerminalService terminal = context.TerminalService;
+ITerminalService terminal = context.Terminal;
 
-// Execute a command
-terminal.Execute("list-files --filter *.bin");
+// Execute a built-in HxTerminal command
+terminal.Execute("listfiles --filter *.bin");
 
 // Write with severity
 terminal.WriteLine("File not found.", TerminalSeverity.Warning);
@@ -157,7 +251,7 @@ terminal.ExportSession(@"C:\Logs\session.txt");
 var lines = terminal.HistoryLines;
 ```
 
-Declare terminal capability in manifest:
+Declare terminal capability in your plugin manifest:
 ```json
 { "capabilities": ["Terminal"], "permissions": ["WriteOutput"] }
 ```
