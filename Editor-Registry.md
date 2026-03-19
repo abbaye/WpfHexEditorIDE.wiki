@@ -15,6 +15,7 @@ flowchart TD
     Editor["IDocumentEditor\n(UserControl / FrameworkElement)"]
     Persist["IEditorPersistable\n(optional)\nbookmarks · scroll · encoding"]
     Diag["IDiagnosticSource\n(optional)\nerrors → Error Panel"]
+    UndoEng["UndoEngine (Editor.Core.Undo)\ncoalescing · transactions · save-point"]
 
     App --> Registry
     Registry --> Catalog
@@ -22,6 +23,7 @@ flowchart TD
     Factory --> Editor
     Editor -.->|implements| Persist
     Editor -.->|implements| Diag
+    Editor --> UndoEng
 ```
 
 ---
@@ -40,6 +42,10 @@ public interface IDocumentEditor
     bool IsReadOnly { get; set; }
     string Title    { get; }
     bool IsBusy     { get; }
+
+    // Undo engine stats (v0.6.0 — default interface members)
+    int UndoCount   => 0;
+    int RedoCount   => 0;
 
     // Bindable commands (bind to MenuItem.Command, toolbar buttons…)
     ICommand? UndoCommand      { get; }
@@ -126,7 +132,7 @@ In a `.whfmt` format definition:
 }
 ```
 
-Formats with `preferredEditor` set: ZIP, RAR, PNG, JPEG, BMP, PDF, PE_EXE, ELF.
+Formats with `preferredEditor` set: ZIP, RAR, PNG, JPEG, BMP, PDF, PE_EXE, ELF, XAML.
 
 ---
 
@@ -184,6 +190,8 @@ public class MyEditorControl : UserControl, IDocumentEditor, IEditorPersistable
 }
 ```
 
+`EditorConfigDto.Extra` — extensible dictionary for editor-specific settings (e.g. `xd.layout` for XAML Designer layout mode).
+
 ### IDiagnosticSource
 
 Implement to push errors/warnings directly to the Error Panel:
@@ -235,14 +243,36 @@ IReadOnlyList<IEditorFactory> all = editorRegistry.GetAll();
 
 ## Built-In Editors
 
-| Factory Id | Editor | Handles |
-|------------|--------|---------|
-| `hex-editor` | `HexEditor` | Binary / unknown formats |
-| `tbl-editor` | `TblEditor` | `.tbl` ROM character tables |
-| `json-editor` | `JsonEditor` | `.json` with live validation |
-| `text-editor` | `TextEditor` | Text files, code, syntax highlighting |
-| `structure-editor` | StructureEditor | ZIP, archives, structured binary |
-| `image-viewer` | ImageViewer | PNG, JPEG, BMP, GIF… |
+| Factory Id | Editor | Progress | Handles |
+|------------|--------|----------|---------|
+| `hex-editor` | `HexEditor` | ~75% | Binary / unknown formats |
+| `code-editor` | `CodeEditor` | ~90% | Source code (55+ languages), XAML, config files |
+| `xaml-designer` | `XamlDesigner` | ~70% | `.xaml` — visual designer mode |
+| `text-editor` | `TextEditor` | ~50% | Text files, syntax highlighting |
+| `tbl-editor` | `TblEditor` | ~60% | `.tbl` ROM character tables |
+| `json-editor` | `JsonEditor` | ~65% | `.json` with live validation |
+| `structure-editor` | `StructureEditor` | ~30% | ZIP, archives, structured binary |
+| `image-viewer` | `ImageViewer` | ~30% | PNG, JPEG, BMP, GIF… |
+| `entropy-viewer` | `EntropyViewer` | ~25% | Entropy graph for binary analysis |
+| `diff-viewer` | `DiffViewer` | ~20% | Binary diff |
+
+---
+
+## Shared Undo Engine
+
+All editors based on `WpfHexEditor.Editor.Core` share the `UndoEngine`:
+
+```csharp
+// Access from any IDocumentEditor that wraps UndoEngine
+if (editor is ICodeEditorHost ceh)
+{
+    int undoCount = ceh.UndoEngine.UndoCount;
+    int redoCount = ceh.UndoEngine.RedoCount;
+    bool isDirty  = !ceh.UndoEngine.IsAtSavePoint;
+}
+```
+
+The `IDocumentEditor.UndoCount` and `RedoCount` default interface members expose undo stack depth to the toolbar (dynamic "Undo (N)" header).
 
 ---
 

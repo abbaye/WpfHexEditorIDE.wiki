@@ -1,6 +1,8 @@
 # Docking Engine
 
-`WpfHexEditor.Docking.Wpf` is a **100% in-house** Visual Studio–style docking engine — zero third-party dependency, fully themed.
+`WpfHexEditor.Shell` is a **100% in-house** Visual Studio–style docking engine — zero third-party dependency, fully themed.
+
+> **v0.6.0 rename:** previously `WpfHexEditor.Docking.Wpf`. All namespaces are now `WpfHexEditor.Shell.*`. The assembly is `WpfHexEditor.Shell.dll`.
 
 ---
 
@@ -63,7 +65,7 @@ flowchart TD
 ### 1. Add the namespace
 
 ```xml
-xmlns:dock="clr-namespace:WpfHexEditor.Docking.Wpf;assembly=WpfHexEditor.Docking.Wpf"
+xmlns:dock="clr-namespace:WpfHexEditor.Shell;assembly=WpfHexEditor.Shell"
 ```
 
 ### 2. Place DockControl in your Window
@@ -72,7 +74,7 @@ xmlns:dock="clr-namespace:WpfHexEditor.Docking.Wpf;assembly=WpfHexEditor.Docking
 <Window x:Class="MyApp.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:dock="clr-namespace:WpfHexEditor.Docking.Wpf;assembly=WpfHexEditor.Docking.Wpf">
+        xmlns:dock="clr-namespace:WpfHexEditor.Shell;assembly=WpfHexEditor.Shell">
 
     <Grid>
         <Grid.RowDefinitions>

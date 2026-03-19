@@ -1,6 +1,8 @@
 # Architecture — WPF HexEditor IDE
 
-**WpfHexEditor** is a full binary analysis IDE for Windows built entirely with WPF and .NET 8.0. This page documents the complete architecture — IDE application layer, plugin system, terminal, and HexEditor control internals.
+**WpfHexEditor** is a full binary analysis IDE for Windows built entirely with WPF and .NET 8.0. This page documents the complete architecture — IDE application layer, plugin system, terminal, build system, and HexEditor control internals.
+
+**Current version: v0.6.0**
 
 ---
 
@@ -26,6 +28,7 @@
   - [Plugin Lifecycle](#plugin-lifecycle)
   - [Hot-Unload](#hot-unload)
 - [Terminal](#terminal)
+- [Build System](#build-system)
 
 </td>
 <td width="50%" valign="top">
@@ -36,6 +39,11 @@
   - [21 Services](#21-services)
   - [Rendering Engine](Rendering-Engine) ↗
   - [Search Architecture](Search-Architecture) ↗
+
+**✏️ Editors**
+- [Code Editor](#code-editor)
+- [XAML Designer](#xaml-designer)
+- [Shared Undo Engine](#shared-undo-engine)
 
 **🎨 UI & Quality**
 - [Themes](#themes)
@@ -57,8 +65,11 @@ flowchart TD
     App["🖥️ WpfHexEditor.App\nIDE Application"]
 
     subgraph IDEInfra["IDE Infrastructure"]
-        Docking["WpfHexEditor.Docking.Wpf\nVS-style docking engine"]
+        Shell["WpfHexEditor.Shell\nVS-style docking engine (v0.6.0 rename)"]
         ProjectSys["WpfHexEditor.ProjectSystem\n.whsln / .whproj"]
+        BuildSys["WpfHexEditor.BuildSystem\nIBuildAdapter + IBuildSystem"]
+        Events["WpfHexEditor.Events\nIIDEEventBus + 21 domain events"]
+        LSP["WpfHexEditor.LSP\nLanguage intelligence"]
         Options["WpfHexEditor.Options\nSettings pages"]
     end
 
@@ -70,27 +81,30 @@ flowchart TD
         CoreTerm["WpfHexEditor.Core.Terminal\n31+ commands · HxScriptEngine"]
     end
 
-    subgraph FirstPartyPlugins["First-Party Plugins (.whxplugin)"]
-        P1["DataInspector"]
-        P2["StructureOverlay"]
-        P3["FileStatistics"]
-        P4["PatternAnalysis"]
-        P5["FileComparison"]
-        P6["ArchiveStructure"]
-        P7["CustomParserTemplate"]
+    subgraph FirstPartyPlugins["First-Party Plugins"]
+        P1["DataInspector · ParsedFields"]
+        P2["AssemblyExplorer\n.NET PE + decompilation"]
+        P3["SynalysisGrammar\nUFWB grammar (priority 45)"]
+        P4["SolutionLoader.VS (priority 90)\nSolutionLoader.Folder (priority 85)\nSolutionLoader.WH (priority 95)"]
+        P5["Build.MSBuild (priority 85)\ndotnet CLI adapter"]
+        P6["XamlDesigner plugin\n9 VS-like panels"]
     end
 
     subgraph Editors["Editors (IDocumentEditor)"]
-        HexEd["WpfHexEditor.HexEditor"]
+        HexEd["WpfHexEditor.HexEditor (~75%)"]
+        CodeEd["WpfHexEditor.Editor.CodeEditor (~90%)\nNavBar · Inline Hints · UndoEngine"]
+        XamlEd["WpfHexEditor.Editor.XamlDesigner (~70%)\nLive canvas · bidirectional sync"]
+        TxtEd["WpfHexEditor.Editor.TextEditor (~50%)"]
         TblEd["WpfHexEditor.Editor.TblEditor"]
         JsonEd["WpfHexEditor.Editor.JsonEditor"]
-        TxtEd["WpfHexEditor.Editor.TextEditor"]
     end
 
     subgraph CoreLayer["Core Layer"]
         Core["WpfHexEditor.Core\nByteProvider + 21 services"]
+        EdCore["WpfHexEditor.Editor.Core\nIDocumentEditor · UndoEngine"]
         BinAnalysis["WpfHexEditor.BinaryAnalysis\n400+ format detection"]
-        Definitions["WpfHexEditor.Definitions\n.whfmt format catalog"]
+        SrcAnalysis["WpfHexEditor.Core.SourceAnalysis\nBCL-only outline engine"]
+        Definitions["WpfHexEditor.Definitions\n.whfmt format catalog\n55+ language definitions"]
     end
 
     App --> IDEInfra
@@ -102,6 +116,8 @@ flowchart TD
     App --> FirstPartyPlugins
     FirstPartyPlugins -->|IWpfHexEditorPluginV2| Host
     HexEd --> Core
+    CodeEd --> EdCore
+    XamlEd --> EdCore
     Core --> BinAnalysis
     BinAnalysis --> Definitions
 ```
@@ -113,59 +129,91 @@ flowchart TD
 ```
 WpfHexEditorControl.sln
 │
-├── WpfHexEditor.App               — Full IDE application (startup project)
+├── WpfHexEditor.App                — Full IDE application (startup project)
+│                                     MainWindow: 5 partial classes
+│                                     10 service adapters (DockingAdapter, MenuAdapter,
+│                                       StatusBarAdapter, HexEditorServiceImpl, etc.)
 │
 ├── — IDE Infrastructure —
-├── WpfHexEditor.Docking.Wpf       — Custom VS-style docking engine (100% in-house)
-├── WpfHexEditor.SDK               — Public plugin API
-├── WpfHexEditor.PluginHost        — Plugin runtime host
-├── WpfHexEditor.PluginSandbox     — Out-of-process plugin sandbox
-├── WpfHexEditor.Core.Terminal     — Command engine (31+ commands)
-├── WpfHexEditor.Terminal          — Terminal panel WPF UI
-├── WpfHexEditor.ProjectSystem     — Solution/project model
-├── WpfHexEditor.Options           — Options dialog pages
-├── WpfHexEditor.Panels.IDE        — Solution Explorer, Properties, Plugin Monitoring
+├── WpfHexEditor.Shell              — VS-style docking engine (renamed from Docking.Wpf)
+├── WpfHexEditor.SDK                — Public plugin API
+├── WpfHexEditor.PluginHost         — Plugin runtime host
+├── WpfHexEditor.PluginSandbox      — Out-of-process plugin sandbox
+├── WpfHexEditor.Core.Terminal      — Command engine (31+ commands)
+├── WpfHexEditor.Terminal           — Terminal panel WPF UI
+├── WpfHexEditor.ProjectSystem      — Solution/project model (.whsln/.whproj)
+├── WpfHexEditor.BuildSystem        — Build orchestration + IBuildAdapter contracts
+├── WpfHexEditor.Events             — IIDEEventBus + 21 domain event records
+├── WpfHexEditor.LSP                — Language intelligence engine
+├── WpfHexEditor.Options            — Options dialog pages
+├── WpfHexEditor.Panels.IDE         — Solution Explorer, Properties, Error List
 │
 ├── — Editors —
-├── WpfHexEditor.Editor.Core       — IDocumentEditor contract + EditorRegistry
-├── WpfHexEditor.Editor.TblEditor  — TBL character table editor
-├── WpfHexEditor.Editor.JsonEditor — JSON editor with live validation
-├── WpfHexEditor.Editor.TextEditor — Text editor with syntax highlighting
-│   (CodeEditor is embedded inside WpfHexEditor.App)
+├── WpfHexEditor.Editor.Core        — IDocumentEditor · UndoEngine (coalescing, transactions)
+├── WpfHexEditor.Editor.CodeEditor  — Code editor (~90%): NavBar, Inline Hints, Ctrl+Click
+├── WpfHexEditor.Editor.XamlDesigner— XAML visual designer (~70%): live canvas, sync
+├── WpfHexEditor.Editor.TextEditor  — Text editor (~50%)
+├── WpfHexEditor.Editor.TblEditor   — TBL character table editor
+├── WpfHexEditor.Editor.JsonEditor  — JSON editor with live validation
+├── WpfHexEditor.Editor.ImageViewer — Image viewer (zoom/pan/crop)
+├── WpfHexEditor.Editor.EntropyViewer — Entropy graph
+├── WpfHexEditor.Editor.DiffViewer  — Binary diff viewer
+├── WpfHexEditor.Editor.StructureEditor — .whfmt binary template editor
 │
 ├── — Core Control —
-├── WpfHexEditor.HexEditor         — WPF HexEditor UserControl
-├── WpfHexEditor.Core              — ByteProvider + 16 services
-├── WpfHexEditor.BinaryAnalysis    — 400+ format detection engine
-├── WpfHexEditor.Definitions       — Format definitions (.whfmt), language registry
+├── WpfHexEditor.HexEditor          — WPF HexEditor UserControl (~75%)
+├── WpfHexEditor.Core               — ByteProvider + 21 services
+├── WpfHexEditor.Core.SourceAnalysis— BCL-only regex outline engine (no WPF)
+├── WpfHexEditor.BinaryAnalysis     — 400+ format detection engine
+├── WpfHexEditor.Definitions        — Format definitions (.whfmt), 55+ language defs
 │
 ├── — Plugins (first-party) —
 └── Sources/Plugins/
-    ├── WpfHexEditor.Plugins.DataInspector
-    ├── WpfHexEditor.Plugins.StructureOverlay
-    ├── WpfHexEditor.Plugins.FileStatistics
-    ├── WpfHexEditor.Plugins.PatternAnalysis
-    ├── WpfHexEditor.Plugins.FileComparison
-    ├── WpfHexEditor.Plugins.ArchiveStructure
-    └── WpfHexEditor.Plugins.CustomParserTemplate
+    ├── WpfHexEditor.Plugins.DataInspector         (40+ type interpretations)
+    ├── WpfHexEditor.Plugins.ParsedFields           (binary structure overlay)
+    ├── WpfHexEditor.Plugins.AssemblyExplorer       (.NET PE inspection, decompilation)
+    ├── WpfHexEditor.Plugins.SynalysisGrammar       (UFWB binary grammar, priority 45)
+    ├── WpfHexEditor.Plugins.XamlDesigner           (9 XAML designer panels)
+    ├── WpfHexEditor.Plugins.SolutionLoader.VS      (.sln/.csproj loader, priority 90)
+    ├── WpfHexEditor.Plugins.SolutionLoader.Folder  (open-folder mode, priority 85)
+    ├── WpfHexEditor.Plugins.SolutionLoader.WH      (.whsln/.whproj, priority 95)
+    └── WpfHexEditor.Plugins.Build.MSBuild          (dotnet CLI adapter, priority 85)
 ```
 
 ---
 
 ## IDE Application Layer
 
-`WpfHexEditor.App` hosts everything. `MainWindow` is split into partial classes by responsibility:
+`WpfHexEditor.App` hosts everything. `MainWindow` is split into **5 partial classes** by responsibility:
 
 | Partial class | Responsibility |
 |---------------|----------------|
 | `MainWindow.xaml.cs` | Docking layout, menu bindings, status bar |
 | `MainWindow.PluginSystem.cs` | Plugin init/shutdown, focus context |
-| `MainWindow.ProjectSystem.cs` | Solution open/close, project tree sync |
+| `MainWindow.ProjectSystem.cs` | Solution open/close, build integration, project tree sync |
 | `MainWindow.Editors.cs` | Editor factory, ContentId routing, tab management |
+| `MainWindow.Build.cs` | Build orchestration, error list integration |
+
+### Service Adapters (10)
+
+`MainWindow` implements `IIDEHostContext` through 10 service adapters, each isolating a concern:
+
+| Adapter | Contract | Responsibility |
+|---------|----------|----------------|
+| `DockingAdapter` | `IDockingAdapter` | Docking engine operations |
+| `MenuAdapter` | `IMenuAdapter` | Dynamic menu integration |
+| `StatusBarAdapter` | `IStatusBarAdapter` | Status bar updates |
+| `HexEditorServiceImpl` | `IHexEditorService` | Active HexEditor access |
+| `DocumentHostService` | `IDocumentHost` | Tab lifecycle management |
+| `OutputServiceImpl` | `IOutputService` | Output panel writes |
+| `ErrorPanelServiceImpl` | `IErrorPanelService` | Diagnostics posting |
+| `ThemeServiceImpl` | `IThemeService` | Theme switching |
+| `TerminalServiceImpl` | `ITerminalService` | Terminal commands |
+| `SolutionExplorerServiceImpl` | `ISolutionExplorerService` | Project tree access |
 
 ### Docking Engine
 
-`WpfHexEditor.Docking.Wpf` is a **100% in-house** VS-style docking engine — zero third-party dependency.
+`WpfHexEditor.Shell` is a **100% in-house** VS-style docking engine — zero third-party dependency.
 
 Features: float · dock · auto-hide · tab strip · colored tabs · live themes · layout persistence · hover preview
 
@@ -173,7 +221,12 @@ Features: float · dock · auto-hide · tab strip · colored tabs · live themes
 
 ### Project System
 
-`.whsln` (solution) and `.whproj` (project) formats with virtual folders, format versioning (`MigrationPipeline`), and per-file state persistence via `IEditorPersistable` (bookmarks, scroll, caret, encoding, unsaved edits).
+Supports three project formats via `ISolutionLoader` plugins:
+- **`.whsln` / `.whproj`** — native format (priority 95)
+- **`.sln` / `.csproj`** — Visual Studio (priority 90)
+- **Open-folder** — `SolutionLoader.Folder` (priority 85)
+
+Format migration via `MigrationPipeline` (chain of `IFormatMigrator`).
 
 → **[Full Project System documentation with API examples](Project-System)**
 
@@ -192,11 +245,16 @@ Features: float · dock · auto-hide · tab strip · colored tabs · live themes
 | `doc-welcome` | WelcomePanel |
 | `doc-proj-{itemId}` | Auto editor selection |
 | `doc-proj-{factoryId}-{itemId}` | Specific editor |
+| `doc-nuget-solution-{name}` | NuGet Solution Manager |
 | `panel-terminal` | TerminalPanel |
 | `panel-plugin-monitoring` | PluginMonitoringPanel |
 | `panel-plugin-manager` | PluginManagerControl |
 | `panel-solution-explorer` | SolutionExplorerPanel |
 | `panel-errors` | ErrorPanel |
+| `panel-assembly-explorer` | AssemblyExplorerPanel |
+| `panel-xd-toolbox` | XAML Toolbox |
+| `panel-xd-resource-browser` | XAML Resource Browser |
+| `panel-xd-history` | XAML Design History |
 
 → **[Full ContentId Routing documentation with sequence diagrams](ContentId-Routing)**
 
@@ -211,6 +269,7 @@ Features: float · dock · auto-hide · tab strip · colored tabs · live themes
 ```
 IWpfHexEditorPluginV2
 ├── string Id / Name / Version / Description
+├── int LoadPriority                          ← lower = loads first (0-100)
 ├── void Init(IIDEHostContext context)
 ├── void Activate()
 ├── void Deactivate()
@@ -221,6 +280,13 @@ IIDEHostContext             — gateway to all IDE services
 IUIRegistry                 — Show/Hide/Toggle/Focus dockable panels
 IDockingAdapter             — underlying docking operations
 IPluginEventBus             — subscribe/publish IDE-wide events
+ISolutionLoader             — load a solution format (VS, Folder, WH)
+IBuildAdapter               — plug a build backend (MSBuild, Cargo, etc.)
+IEditorToolbarContributor   — add toolbar items to an editor
+IStatusBarContributor       — add status bar segments
+IQuickInfoProvider          — hover Quick Info in Code Editor
+IGrammarProvider            — binary grammar overlay (SynalysisGrammar)
+ISourceOutlineService       — code outline / navigation bar
 
 Services available to plugins:
 IHexEditorService           — read bytes, search, go to offset
@@ -233,6 +299,7 @@ ITerminalService            — execute commands, write output, export
 IFocusContextService        — query active editor focus
 IPermissionService          — check/request permissions
 IThemeService               — current theme, subscribe to changes
+IIDEEventBus                — subscribe to IDE-wide domain events
 IMarketplaceService         — (stub) browse/install plugins online
 ```
 
@@ -258,6 +325,7 @@ sequenceDiagram
 ```
 
 - **Discover**: scans `%AppData%\WpfHexEditor\Plugins\` + `bin\Plugins\`
+- **Sort**: by `LoadPriority` (WH=95, VS=90, Folder=85, MSBuild=85)
 - **Load**: `PluginLoadContext` — collectible `AssemblyLoadContext`
 - **Init**: register panels, commands, event subscriptions
 - **Activate/Deactivate**: called on enable/disable without restart
@@ -299,6 +367,96 @@ WpfHexEditor.SDK
 Built-in command categories: Core · File System · Editor · Project/Solution · Panels · Plugins · Diagnostics
 
 `TerminalPanelViewModel` implements **both** `ITerminalContext` and `ITerminalOutput`, keeping the command engine decoupled from WPF.
+
+---
+
+## Build System
+
+```
+WpfHexEditor.BuildSystem
+├── IBuildSystem              — orchestrate builds, configs, adapters
+├── IBuildAdapter             — pluggable backend (dotnet CLI, Cargo, CMake…)
+├── IBuildConfiguration       — Debug/Release/custom configurations
+├── BuildDependencyResolver   — Kahn's algorithm for build order
+└── ConfigurationManager      — manage build configs per project
+
+WpfHexEditor.Plugins.Build.MSBuild (priority 85)
+├── MsBuildAdapter            — IBuildAdapter impl via `dotnet build`/`dotnet run`
+├── BuildOutputParser         — parse dotnet CLI output → DiagnosticEntry
+└── Streams to Output panel + Error Panel during build
+```
+
+Build is invoked from `MainWindow.Build.cs`:
+1. `ClearDiagnostics()` on Error Panel before build
+2. `IBuildSystem.BuildAsync()` streams progress to Output panel
+3. Parser extracts errors → `IErrorPanelService.PostDiagnostic()`
+4. Build result notification in status bar
+
+---
+
+## Code Editor
+
+`WpfHexEditor.Editor.CodeEditor` — ~90% complete.
+
+Key features:
+- **Navigation Bar** — type/member dropdowns, Ctrl+Click go-to-definition
+- **Inline Hints** — inline hints above methods (references count, test status)
+- **Quick Info** — hover tooltip with 400 ms debounce (`HoverQuickInfoService`)
+- **Find References** — `FindReferencesPanel` dockable panel
+- **Rect Selection** — Alt+Click drag rectangle selection
+- **Drag-to-Move** — drag selected text or rect block
+- **#Region Colorization** — collapsible regions with color fade
+- **Bracket Highlight** — matching bracket highlight (Inline Hints-aware Y offset)
+- **Scope Guides** — vertical indent guides
+- **Scroll Markers** — errors/warnings/search results in scroll bar
+- **Word Highlight** — all occurrences of word under caret
+- **URL Hover** — clickable URLs in comments
+- **Shared UndoEngine** — coalescing (500 ms Insert+Insert merge), transactions, save-point
+
+Integrated with `WpfHexEditor.LSP` for language intelligence (SmartComplete, diagnostics, refactoring).
+
+---
+
+## XAML Designer
+
+`WpfHexEditor.Editor.XamlDesigner` — ~70% complete.
+
+Key features:
+- **Split-pane layout** — 4 modes: HorizontalDesignRight/Left, VerticalDesignBottom/Top
+- **Live canvas** (`DesignCanvas`, `ZoomPanCanvas`) with real-time element rendering
+- **Bidirectional sync** — canvas↔XAML code sync, ~95% fidelity, 150 ms debounce
+- **UID injection** — auto-assigns `x:Uid` for stable element mapping
+- **5 adorner types** — resize, drag, rotate, anchor, snap guide
+- **Snap System** — `SnapEngineService`: element edges, center lines, grid
+- **Alignment** — `AlignmentService`: 12 operations (align left/right/top/bottom/center, distribute)
+- **Overkill Undo** — `DesignUndoManager` (max 200): `SingleDesignUndoEntry`, `BatchDesignUndoEntry`, `SnapshotDesignUndoEntry`
+- **9 dockable panels** — Toolbox, ResourceBrowser, DesignData, Animation, LiveVisualTree, PropertyGrid, StateMachine, StyleEditor, DesignHistory
+- **30 `XD_*` brush tokens** across all 8 themes
+
+---
+
+## Shared Undo Engine
+
+`WpfHexEditor.Editor.Core.Undo.UndoEngine` — shared by Code Editor and Text Editor:
+
+```
+UndoEngine
+├── List<IUndoEntry>          — the history stack
+├── int _splitPointer         — current position
+├── TryMerge()                — coalescing: Insert+Insert within 500 ms window
+├── BeginTransaction()        — start a batch operation
+├── CommitTransaction()       — commit as CompositeUndoEntry
+├── MarkSaved()               — set save-point
+├── IsAtSavePoint             — IsDirty = !IsAtSavePoint
+└── StateChanged event        — notifies IDocumentEditor
+
+IUndoEntry implementations:
+├── CodeEditorUndoEntry       — Insert+Insert coalescing
+├── TextEdit → IUndoEntry     — Text Editor migration
+└── CompositeUndoEntry        — batch transaction
+```
+
+`IDocumentEditor` extended with `UndoCount` and `RedoCount` default interface members.
 
 ---
 
@@ -366,11 +524,13 @@ LRU cache + Boyer-Moore-Horspool + SIMD AVX2/SSE2 (single-byte) + `Parallel.ForE
 | VisualStudio | `Themes/VisualStudio/` |
 
 Brush key naming convention:
-- `Dock*` — docking engine chrome
+- `Dock*` — docking engine chrome (`WpfHexEditor.Shell`)
 - `Panel*` / `PanelIcon*` — VS-style panel toolbars
+- `XD_*` — XAML Designer (30 tokens)
 - `PM_*` — Plugin Monitoring panel
 - `ERR_*` — Error Panel
 - `PFP_*` — ParsedFields Panel
+- `CE_*` — Code Editor
 
 ---
 
@@ -379,17 +539,18 @@ Brush key naming convention:
 | Pattern | Where Used |
 |---------|-----------|
 | **MVVM** | HexEditor, all panels, all editors, Plugin Monitoring |
-| **Plugin / Strategy** | `IDocumentEditor`, `IWpfHexEditorPluginV2`, `IEditorFactory` |
-| **Command** | Undo/Redo (ModifyCommand, InsertCommand, DeleteCommand, BatchCommand) |
+| **Plugin / Strategy** | `IDocumentEditor`, `IWpfHexEditorPluginV2`, `IEditorFactory`, `ISolutionLoader`, `IBuildAdapter` |
+| **Command** | Undo/Redo (UndoEngine, ModifyCommand, InsertCommand, DeleteCommand, CompositeUndoEntry) |
 | **Repository** | `ByteProvider` — data access abstraction over file/stream/memory |
-| **Observer** | `IPluginEventBus`, `DependencyPropertyDescriptor.ValueChanged`, `INotifyPropertyChanged` |
+| **Observer** | `IPluginEventBus`, `IIDEEventBus`, `DependencyPropertyDescriptor.ValueChanged`, `INotifyPropertyChanged` |
 | **Factory** | `EditorRegistry.FindFactory()`, `PluginLoadContext` per plugin |
-| **Adapter** | `DockingAdapter` → `IDockingAdapter`, `UIRegistry` → `IUIRegistry` |
+| **Adapter** | `DockingAdapter` → `IDockingAdapter`, 10 service adapters in MainWindow |
 | **Mediator** | `IIDEHostContext` — central service locator for plugins |
 | **Decorator** | `PluginWatchdog.WrapAsync()` — wraps plugin calls with timing |
 | **State** | `TerminalMode` (Interactive/Script/ReadOnly), `PluginState` (Loaded/Faulted/Disabled) |
-| **Pipeline** | `ImageTransformPipeline` — composable image transforms |
+| **Pipeline** | `ImageTransformPipeline`, `MigrationPipeline` (format migrations) |
 | **Facade** | `WpfPluginHost` — orchestrates discovery, load, watchdog, crash handler |
+| **Null Object** | `StandaloneIDEHostContext` — no-op `IIDEHostContext` for standalone samples |
 
 ---
 

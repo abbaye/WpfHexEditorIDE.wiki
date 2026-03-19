@@ -33,12 +33,17 @@ sequenceDiagram
 | `doc-proj-{itemId}` | Auto editor selection (format-aware) |
 | `doc-proj-{factoryId}-{itemId}` | Specific editor factory |
 | `doc-standalone-{filePath}` | Standalone file (not in a project) |
+| `doc-nuget-solution-{solutionName}` | NuGet Solution Manager |
+
+> **Routing order matters**: `doc-nuget-solution-` must be matched **before** `doc-nuget-` in the switch to avoid misrouting.
 
 **Examples:**
 ```
 doc-proj-3f8a2c1b-4d5e-6f7a-8b9c-0d1e2f3a4b5c
 doc-proj-hex-editor-3f8a2c1b-4d5e-6f7a-8b9c-0d1e2f3a4b5c
-doc-proj-json-editor-7a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
+doc-proj-code-editor-3f8a2c1b-4d5e-6f7a-8b9c-0d1e2f3a4b5c
+doc-proj-xaml-designer-7a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
+doc-nuget-solution-MySolution
 ```
 
 ### IDE Panels
@@ -53,6 +58,22 @@ doc-proj-json-editor-7a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
 | `panel-properties` | `PropertiesPanel` |
 | `panel-output` | `OutputPanel` |
 | `panel-errors` | `ErrorPanel` |
+| `panel-assembly-explorer` | `AssemblyExplorerPanel` |
+| `panel-nuget-solution` | `NuGetSolutionManagerDocument` |
+
+### XAML Designer Panels
+
+| ContentId | Panel |
+|-----------|-------|
+| `panel-xd-toolbox` | XAML Toolbox |
+| `panel-xd-resource-browser` | Resource Browser |
+| `panel-xd-design-data` | Design-Time Data |
+| `panel-xd-animation` | Animation Timeline |
+| `panel-xd-live-visual-tree` | Live Visual Tree |
+| `panel-xd-property-grid` | Property Grid |
+| `panel-xd-state-machine` | State Machine |
+| `panel-xd-style-editor` | Style Editor |
+| `panel-xd-history` | Design History |
 
 ### Plugin-Registered Panels
 
@@ -68,21 +89,30 @@ panel-structure-overlay ← StructureOverlay first-party plugin
 
 ## BuildContentForItem() Internals
 
-Located in `MainWindow.Editors.cs`. The routing switch:
+Located in `MainWindow.Editors.cs`. The routing switch (order matters):
 
 ```csharp
 private FrameworkElement? BuildContentForItem(string contentId) => contentId switch
 {
-    "doc-welcome"                 => CreateWelcomePanelContent(),
-    "panel-terminal"              => CreateTerminalPanelContent(),
-    "panel-plugin-monitoring"     => CreatePluginMonitorPanelContent(),
-    "panel-plugin-manager"        => CreatePluginManagerContent(),
-    "panel-solution-explorer"     => CreateSolutionExplorerContent(),
-    "panel-parsed-fields"         => CreateParsedFieldsContent(),
-    "panel-properties"            => CreatePropertiesContent(),
-    "panel-output"                => CreateOutputContent(),
-    "panel-errors"                => CreateErrorPanelContent(),
-    _                             => ResolveDocumentContent(contentId)
+    "doc-welcome"                  => CreateWelcomePanelContent(),
+    "panel-terminal"               => CreateTerminalPanelContent(),
+    "panel-plugin-monitoring"      => CreatePluginMonitorPanelContent(),
+    "panel-plugin-manager"         => CreatePluginManagerContent(),
+    "panel-solution-explorer"      => CreateSolutionExplorerContent(),
+    "panel-parsed-fields"          => CreateParsedFieldsContent(),
+    "panel-properties"             => CreatePropertiesContent(),
+    "panel-output"                 => CreateOutputContent(),
+    "panel-errors"                 => CreateErrorPanelContent(),
+    "panel-assembly-explorer"      => CreateAssemblyExplorerContent(),
+    // XAML Designer panels
+    "panel-xd-toolbox"             => CreateXdToolboxContent(),
+    "panel-xd-resource-browser"    => CreateXdResourceBrowserContent(),
+    "panel-xd-design-data"         => CreateXdDesignDataContent(),
+    "panel-xd-animation"           => CreateXdAnimationContent(),
+    "panel-xd-history"             => CreateXdHistoryContent(),
+    // NuGet — match solution BEFORE generic doc-nuget-
+    var id when id.StartsWith("doc-nuget-solution-") => CreateNuGetSolutionManagerContent(id),
+    _                              => ResolveDocumentContent(contentId)
 };
 ```
 
@@ -120,10 +150,16 @@ private FrameworkElement? ResolveDocumentContent(string contentId)
 mainWindow.OpenProjectItem(projectItem);
 
 // Open with a specific editor
-mainWindow.OpenProjectItemWithEditor(projectItem, "hex-editor");
+mainWindow.OpenProjectItemWithEditor(projectItem, "code-editor");
+
+// Open with XAML Designer
+mainWindow.OpenProjectItemWithEditor(projectItem, "xaml-designer");
 
 // Open a standalone file
 mainWindow.OpenStandaloneFile(@"C:\data\firmware.bin");
+
+// Open NuGet Solution Manager
+mainWindow.OpenNuGetSolutionManager(solutionName);
 ```
 
 ### Via a plugin
@@ -137,6 +173,9 @@ context.UIRegistry.FocusPanel("panel-terminal");
 
 // Toggle a panel
 context.UIRegistry.TogglePanel("panel-output");
+
+// Check if a panel/tab exists (prevent duplicate)
+bool exists = context.UIRegistry.Exists("panel-my-panel");
 ```
 
 ---
@@ -159,6 +198,15 @@ flowchart TD
     Found -->|No| Create
 ```
 
+For plugin-registered documents, use `IUIRegistry.Exists(uiId)` guard:
+
+```csharp
+// In plugin Init():
+const string UiId = "panel-assembly-explorer";
+if (!context.UIRegistry.Exists(UiId))
+    context.UIRegistry.RegisterPanel(UiId, "Assembly Explorer", CreatePanel);
+```
+
 ---
 
 ## Item Metadata
@@ -167,8 +215,13 @@ When an editor tab is created, `item.Metadata["ActiveEditorId"]` is set to the r
 
 ```csharp
 item.Metadata["ActiveEditorId"] = factory.Descriptor.Id;
-// e.g. "hex-editor", "json-editor", "structure-editor"
+// e.g. "hex-editor", "code-editor", "xaml-designer", "json-editor"
 ```
+
+Additional metadata keys:
+- `item.Metadata["xd.layout"]` — XAML Designer split layout mode
+- `item.Metadata["ce.foldDepth"]` — Code Editor fold depth
+- `item.Metadata["EditorConfigJson"]` — serialized `EditorConfigDto`
 
 ---
 

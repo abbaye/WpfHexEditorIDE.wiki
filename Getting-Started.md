@@ -41,20 +41,24 @@ flowchart LR
 **File → Open File** (`Ctrl+O`) or drag any binary file onto the editor area.
 
 The IDE auto-detects the format from 400+ `.whfmt` definitions and routes it to the best editor:
-- Binary / unknown → **HexEditor**
-- JSON / XML / code → **Code Editor**
+- Binary / unknown → **Hex Editor**
+- JSON / XML / source code → **Code Editor**
+- `.xaml` files → **XAML Visual Designer** (split-pane: code + live canvas)
 - Image (PNG, BMP, JPEG…) → **Image Viewer**
 - ZIP / archive → **Structure Editor**
 
 ### Open a Project
 
-**File → Open Project / Solution** → select a `.whsln` or `.whproj` file.
+**File → Open Project / Solution** supports:
+- `.whsln` / `.whproj` — native WpfHexEditor format
+- `.sln` / `.csproj` — Visual Studio solutions (via SolutionLoader.VS)
+- Any folder → creates a `.whfolder` marker (open-folder mode)
 
-The Solution Explorer populates with the project tree. You can also drag `.whsln` files directly onto the IDE.
+The Solution Explorer populates with the project tree. You can also drag files directly onto the IDE.
 
 ### Create a New File
 
-**File → New File** → choose a template (Binary, TBL, JSON, Text).
+**File → New File** → choose a template (Binary, TBL, JSON, XAML, Text).
 
 ---
 
@@ -85,11 +89,18 @@ All panels can be **dragged, floated, auto-hidden, or tabbed** anywhere in the l
 | `Ctrl+O` | Open file |
 | `Ctrl+S` | Save active file |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
+| `Ctrl+Shift+Z` | Redo (alternate) |
 | `Ctrl+F` | Quick search bar (inline) |
 | `Ctrl+Shift+F` | Advanced search dialog |
 | `Ctrl+`` ` | Toggle terminal |
 | `F4` | Toggle Properties panel |
 | `Ctrl+Shift+P` | Plugin Manager |
+| `Ctrl+Shift+B` | Build solution |
+| `F7` | Toggle Code/Design view (XAML Designer) |
+| `Ctrl+1/2/3` | XAML Designer zoom levels |
+| `Ctrl+Shift+L` | Cycle XAML Designer layout modes |
+| `Alt+Drag` | Rect selection (Code Editor / Text Editor) |
+| `Ctrl+Click` | Go-to-definition (Code Editor) |
 
 ---
 
@@ -165,6 +176,7 @@ public class MyPlugin : IWpfHexEditorPluginV2
     public string Name        => "My Plugin";
     public string Version     => "1.0.0";
     public string? Description => "My first plugin";
+    public int    LoadPriority => 50;
 
     private IIDEHostContext? _ctx;
 
@@ -185,10 +197,11 @@ public class MyPlugin : IWpfHexEditorPluginV2
 
 ```json
 {
-  "id":         "com.example.myplugin",
-  "name":       "My Plugin",
-  "version":    "1.0.0",
-  "entryPoint": "MyPlugin.dll"
+  "id":           "com.example.myplugin",
+  "name":         "My Plugin",
+  "version":      "1.0.0",
+  "entryPoint":   "MyPlugin.dll",
+  "loadPriority": 50
 }
 ```
 
@@ -215,6 +228,18 @@ status                      # IDE status summary
 ```
 
 👉 See [Terminal](Terminal) for the full command reference.
+
+---
+
+## Use the XAML Designer
+
+1. Open a `.xaml` file — the IDE auto-routes to the XAML Designer
+2. The split-pane shows: **code editor** (one side) + **live canvas** (other side)
+3. Edit code → canvas updates in real-time (150 ms debounce)
+4. Drag/resize elements on canvas → code updates automatically
+5. Toggle views: **F7** (code only / split / design only)
+6. Change layout: **Ctrl+Shift+L** cycles through 4 split modes
+7. Undo/Redo: `Ctrl+Z` / `Ctrl+Y` — up to 200 steps
 
 ---
 

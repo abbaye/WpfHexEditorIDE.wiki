@@ -35,6 +35,18 @@
 
 ---
 
+### v0.6.0 Highlights
+- WpfHexEditor.**Shell** (renamed from Docking.Wpf)
+- Code Editor ~90% (NavBar, Inline Hints, Quick Info)
+- XAML Visual Designer ~70%
+- Shared UndoEngine (coalescing + transactions)
+- VS `.sln`/`.csproj` + Open-Folder mode
+- Build System (IBuildAdapter + MSBuild plugin)
+- Assembly Explorer + NuGet Solution Manager
+- Synalysis Grammar Support (IGrammarProvider)
+
+---
+
 ### Links
 - [GitHub](https://github.com/abbaye/WpfHexEditorIDE)
 - [Issues](https://github.com/abbaye/WpfHexEditorIDE/issues)

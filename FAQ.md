@@ -44,10 +44,11 @@ Each plugin folder must contain a `manifest.json` and the plugin `.dll`.
 ```csharp
 public class MyPlugin : IWpfHexEditorPluginV2
 {
-    public string Id      => "com.example.myplugin";
-    public string Name    => "My Plugin";
-    public string Version => "1.0.0";
+    public string Id          => "com.example.myplugin";
+    public string Name        => "My Plugin";
+    public string Version     => "1.0.0";
     public string? Description => null;
+    public int    LoadPriority => 50;
 
     public void Init(IIDEHostContext context)
     {
@@ -94,7 +95,29 @@ Themes: Dark · Light · VS2022Dark · DarkGlass · Minimal · Office · Cyberpu
 
 ### Q: How do I open a project or solution?
 
-**A:** **File → Open Project / Solution** or drag a `.whsln` / `.whproj` file onto the IDE. The Solution Explorer will populate with the project tree.
+**A:** **File → Open Project / Solution** supports three formats:
+- `.whsln` / `.whproj` — native WpfHexEditor format
+- `.sln` / `.csproj` — Visual Studio solution (via `SolutionLoader.VS`)
+- Folder → creates a `.whfolder` marker (via `SolutionLoader.Folder`)
+
+You can also drag files directly onto the IDE.
+
+---
+
+### Q: How do I open a Visual Studio solution?
+
+**A:** Use **File → Open Project / Solution** and select a `.sln` file. The `SolutionLoader.VS` plugin (priority 90) handles it automatically — no conversion required.
+
+---
+
+### Q: How do I use the XAML Visual Designer?
+
+**A:** Open any `.xaml` file. The IDE auto-routes to `xaml-designer`. You can also right-click a `.xaml` file → **Open With → XAML Designer**.
+
+- Split-pane: code on one side, live canvas on the other
+- 4 layout modes: `Ctrl+1/2/3` or the layout dropdown in the toolbar
+- Toggle Design/Code: **F7**
+- Undo/Redo: `Ctrl+Z` / `Ctrl+Y` (overkill undo with history panel)
 
 ---
 
@@ -109,6 +132,18 @@ Themes: Dark · Light · VS2022Dark · DarkGlass · Minimal · Office · Cyberpu
 ```xml
 <hex:HexEditor FileName="data.bin" />
 ```
+
+---
+
+### Q: What is WpfHexEditor.Shell?
+
+**A:** `WpfHexEditor.Shell` is the docking engine — renamed from `WpfHexEditor.Docking.Wpf` in v0.6.0. If you reference `WpfHexEditor.Docking.Wpf` in your project, update to `WpfHexEditor.Shell`. The namespace root is now `WpfHexEditor.Shell.*`.
+
+---
+
+### Q: How do I trigger a build?
+
+**A:** `Ctrl+Shift+B` or **Build → Build Solution**. The `Build.MSBuild` plugin handles it via `dotnet build`. Output appears in the Output panel; errors are routed to the Error Panel automatically.
 
 ---
 
@@ -167,8 +202,6 @@ hexEditor.AllowInsertMode = true;
 // Press Insert key to toggle between Insert and Overwrite
 ```
 
-> Insert Mode bug (#145) was fixed in V2 — `FFFFFFFF` now produces `FF FF FF FF` correctly.
-
 ---
 
 ### Q: Can I highlight specific byte ranges?
@@ -208,6 +241,22 @@ this.Controls.Add(host);
 
 ---
 
+## Code Editor
+
+### Q: How do I enable CodeLens hints?
+
+**A:** `Tools → Options → Code Editor → Inline Hints` — enable/disable CodeLens and configure which hints to show (references, test status).
+
+### Q: How do I use rect selection?
+
+**A:** Hold `Alt` and drag to create a rectangular selection. Works in both Code Editor and Text Editor.
+
+### Q: What does Ctrl+Click do?
+
+**A:** Go-to-definition — navigates to the declaration of the symbol under the cursor. Opens the file in a new tab if in another file, or scrolls to the location in the same file.
+
+---
+
 ## Search & Performance
 
 ### Q: Why is search so fast?
@@ -236,7 +285,7 @@ Cache is automatically **invalidated** at all 11 edit points (modify, insert, de
 
 ### Q: A panel shows a blank placeholder after restart
 
-**A:** This was a bug where `BuildContentForItem()` in MainWindow didn't handle all ContentId cases. Fixed in the current version — Terminal and Plugin Monitoring panels now restore correctly.
+**A:** This was a bug where `BuildContentForItem()` in MainWindow didn't handle all ContentId cases. Fixed in v0.5.x — all panels now restore correctly.
 
 ---
 
@@ -246,9 +295,23 @@ Cache is automatically **invalidated** at all 11 edit points (modify, insert, de
 
 ---
 
+### Q: The XAML Designer canvas is blank
+
+**A:** Check that the XAML file has a valid root element. The designer requires a parseable XAML document. Syntax errors are shown in an error card overlaid on the canvas.
+
+---
+
 ### Q: Auto-scroll in Terminal goes too far
 
 **A:** Fixed — `BringIntoView()` is now deferred with `DispatcherPriority.Background` and suppresses re-entry via `_suppressAutoScrollPause`.
+
+---
+
+### Q: My plugin references WpfHexEditor.Docking.Wpf
+
+**A:** Update to `WpfHexEditor.Shell` (v0.6.0 rename). The assembly name and namespace root changed:
+- Old: `WpfHexEditor.Docking.Wpf` → `WpfHexEditor.Docking.Wpf.*`
+- New: `WpfHexEditor.Shell` → `WpfHexEditor.Shell.*`
 
 ---
 
@@ -262,22 +325,25 @@ Cache is automatically **invalidated** at all 11 edit points (modify, insert, de
 
 ### Q: What version is current?
 
-**A:** **0.2.0** (Unreleased, 2026-03) — IDE + Plugin System milestone.
+**A:** **v0.6.0** (Unreleased, 2026-03) — XAML Designer + Code Editor ~90% + Build System + VS Solution loader milestone.
 
 See [CHANGELOG](https://github.com/abbaye/WpfHexEditorIDE/blob/master/CHANGELOG.md) for the full history.
 
 ---
 
-### Q: What was removed in V2.6.0?
+### Q: What was added in v0.6.0?
 
-**A:** All legacy V1 code — 17,093 lines:
-- `HexEditorLegacy.xaml/.cs`
-- `ByteProviderLegacy.cs`
-- 6 legacy sample projects
-- V1 rendering classes (`BaseByte`, `HexByte`, `StringByte`, `FastTextLine`)
-- V1 search dialogs
-
-`CompatibilityLayer.cs` (725 LOC) is **kept** — zero API migration required.
+**A:** Major additions:
+- XAML Visual Designer (~70%) with bidirectional sync
+- Code Editor raised to ~90% (NavBar, CodeLens, Quick Info, rect selection, UndoEngine)
+- Shared Undo/Redo Engine (coalescing, transactions, save-point)
+- `WpfHexEditor.Shell` — docking engine rename
+- VS `.sln`/`.csproj` support + Open-Folder mode
+- Build System (`IBuildAdapter` + `Build.MSBuild` plugin)
+- Assembly Explorer plugin
+- NuGet Solution Manager panel
+- Synalysis Grammar support (`IGrammarProvider`)
+- `IIDEEventBus` — 21 typed domain events
 
 ---
 

@@ -351,7 +351,7 @@ Look for issues labeled:
 
 ## 📜 License
 
-By contributing, you agree that your contributions will be licensed under the Apache 2.0 License.
+By contributing, you agree that your contributions will be licensed under the GNU Affero General Public License v3.0 License.
 
 ## 🙏 Recognition
 
