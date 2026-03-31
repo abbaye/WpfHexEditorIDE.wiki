@@ -46,6 +46,8 @@ The IDE auto-detects the format from 400+ `.whfmt` definitions and routes it to 
 - `.xaml` files → **XAML Visual Designer** (split-pane: code + live canvas)
 - Image (PNG, BMP, JPEG…) → **Image Viewer**
 - ZIP / archive → **Structure Editor**
+- `.rtf` / `.docx` / `.odt` → **Document Editor** (WYSIWYG canvas)
+- `.hxscript` / `.csx` → **Script Editor** (CodeEditorSplitHost)
 
 ### Open a Project
 
@@ -55,6 +57,10 @@ The IDE auto-detects the format from 400+ `.whfmt` definitions and routes it to 
 - Any folder → creates a `.whfolder` marker (open-folder mode)
 
 The Solution Explorer populates with the project tree. You can also drag files directly onto the IDE.
+
+### Open or Restore a Workspace
+
+**File → Workspace → Open Workspace** (`.whidews`) restores a complete session snapshot: theme, docking layout, active solution, and all open files. Save the current session at any time via **File → Workspace → Save Workspace**.
 
 ### Create a New File
 

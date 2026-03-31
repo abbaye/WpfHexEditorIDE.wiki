@@ -10,15 +10,15 @@
 ## What is WPF HexEditor?
 
 **WPF HexEditor** is a **full binary analysis IDE** for Windows built entirely with WPF and .NET 8.0.
-Think *Visual Studio for binary files* — with a VS-style docking engine, a plugin system, an integrated terminal, a XAML visual designer, and a powerful hex editor control at its core.
+Think *Visual Studio for binary files* — with a VS-style docking engine, a plugin system, an integrated terminal, a code editor with LSP support, a XAML visual designer, a multi-format document editor, and a powerful hex editor control at its core.
 
 ```mermaid
 flowchart LR
-    subgraph IDE["WpfHexEditor IDE v0.6.0"]
+    subgraph IDE["WpfHexEditor IDE v0.6.4.2"]
         App["IDE Application\nWpfHexEditor.App"]
-        Editors["10 Editors\nHex · Code · XAML Designer · Text\nTBL · JSON · Image · Entropy\nDiff · Structure"]
-        Panels["15+ Panels\nSolution Explorer · Terminal\nAssembly Explorer · NuGet Manager\nPlugin Manager · Plugin Monitoring · ..."]
-        Plugins["Plugin System\nSDK + PluginHost\n12+ first-party plugins"]
+        Editors["12+ Editors\nHex · Code · XAML Designer · Text\nTBL · JSON · Image · Entropy\nDiff Viewer · Structure · Document · Script"]
+        Panels["20+ Panels\nSolution Explorer · Terminal · Parsed Fields\nAssembly Explorer · Archive Explorer\nBreakpoint Explorer · Call/Type Hierarchy\nPlugin Manager · Plugin Monitoring · ..."]
+        Plugins["Plugin System\nSDK (SemVer 2.0 frozen) + PluginHost\n15+ first-party plugins"]
     end
     Control["Standalone HexEditor Control\nembeddable in any WPF app"]
     App --> Editors
@@ -45,7 +45,6 @@ flowchart LR
 | **[ByteProvider](ByteProvider)** | Virtual view, PositionMapper, undo/redo, smart save |
 | **[Rendering Engine](Rendering-Engine)** | DrawingContext pipeline, 99% faster than V1 |
 | **[Search Architecture](Search-Architecture)** | LRU cache, Boyer-Moore, SIMD, parallel search |
-| **[API Reference](API-Reference)** | HexEditor control public API |
 | **[FAQ](FAQ)** | Frequently asked questions |
 | **[Contributing](Contributing)** | How to contribute |
 
@@ -55,19 +54,23 @@ flowchart LR
 
 | Feature | Description |
 |---------|-------------|
-| **VS-Style Docking** | Float, dock, auto-hide, colored tabs — 100% in-house (`WpfHexEditor.Shell`), 8 themes |
+| **VS-Style Docking** | Float, dock, auto-hide, colored tabs — 100% in-house (`WpfHexEditor.Shell`), 19 themes |
 | **Project System** | `.whsln` / `.whproj`, VS `.sln` / `.csproj`, open-folder mode, format migration |
-| **Build System** | `IBuildAdapter` + MSBuild/dotnet CLI adapter plugin, build configs, error panel integration |
-| **Plugin System** | `IWpfHexEditorPluginV2`, `.whxplugin` packages, hot-unload, permissions |
-| **Terminal** | 31+ built-in commands, `HxScriptEngine`, mode badge, session export |
+| **Build System** | `IBuildAdapter` + MSBuild/dotnet CLI adapter plugin, parallel builds, progress bar, error panel |
+| **Workspace System** | `.whidews` — ZIP+JSON workspace snapshots, theme/layout/solution/files restore |
+| **Plugin System** | `IWpfHexEditorPluginV2`, `.whxplugin` packages, hot-unload, sandbox isolation, permissions, 22 terminal commands |
+| **Terminal** | 31+ built-in commands, `HxScriptEngine`, mode badge, session export, plugin command API |
 | **Plugin Monitoring** | Per-plugin CPU% + memory charts, `PerformanceCounter` + GC, 1 s polling |
-| **400+ Format Detection** | Format-aware editor routing, `EmbeddedFormatCatalog` |
+| **400+ Format Detection** | `.whfmt` v2.0 — repeating/union/versionedBlocks/pointer/checksums/assertions/forensic/aiHints; 20 critical formats |
 | **Inline Search** | `Ctrl+F` quick bar + `Ctrl+Shift+F` advanced (Hex/Text/Regex/TBL/Wildcard) |
-| **Options** | VS-style settings tab — theme, display, editing, behavior, plugins |
-| **8 Themes** | Dark · Light · VS2022Dark · DarkGlass · Minimal · Office · Cyberpunk · VisualStudio |
-| **NuGet Manager** | Solution-level NuGet package manager (Browse / Installed / Consolidate / Updates) |
-| **Assembly Explorer** | .NET PE inspection, decompilation (C# skeleton + IL), type hierarchy |
-| **Shared Undo Engine** | Coalescing undo (500 ms), transactions, save-point tracking across all editors |
+| **LSP Engine** | Full JSON-RPC LSP 3.17 client — 13 providers, OmniSharp / fsautocomplete / clangd |
+| **Debugger** | VS-style debug UI, breakpoints, step over/into/out, execution line highlight, call stack, watch, locals |
+| **Options** | VS2026-style settings — 20+ pages across all categories with live apply |
+| **19 Themes** | Dark · Light · VS2022Dark · DarkGlass · Minimal · Office · Cyberpunk · VisualStudio · and 11 more |
+| **Unit Testing Panel** | `dotnet test` runner, TRX parser, pass/fail/skip counters, auto-run on build success |
+| **Assembly Explorer** | .NET PE inspection, C# + IL decompilation → Code Editor tab |
+| **Block Undo/Redo** | Coalescing (500 ms), transactions, VS-style history dropdown across editors |
+| **Diff Viewer** | Byte-level + text + structure diff — GlyphRun canvas, DiffHub launcher, overview ruler |
 
 ---
 
@@ -75,45 +78,50 @@ flowchart LR
 
 | Editor | Progress | Notes |
 |--------|----------|-------|
-| **Hex Editor** | ~75% | Insert/overwrite, 400+ formats, TBL, search, bookmarks |
-| **Code Editor** | ~90% | Navigation bar, Inline Hints, Ctrl+Click, rect selection, UndoEngine, #region, Quick Info |
-| **XAML Designer** | ~70% | Split-pane live canvas, bidirectional sync, adorners, snap, 9 panels, overkill undo |
-| **Text Editor** | ~50% | Encoding support, rect selection, drag-to-move |
-| **TBL Editor** | ~60% | Character table editor for ROM hacking |
-| **JSON Editor** | ~65% | Live validation, diagnostics to Error Panel |
-| **Image Viewer** | ~30% | Zoom/pan, rotate/flip/crop/resize pipeline |
-| **Entropy Viewer** | ~25% | Entropy graph for binary analysis |
-| **Diff Viewer** | ~20% | Binary diff between two files |
+| **Hex Editor** | ~65% | Insert/overwrite, 400+ formats, bookmarks, scroll markers, breadcrumb bar, column/row highlight |
+| **Code Editor** | ~85% | LSP, navigation bar, sticky scroll, inline hints, bracket pair colorization, color swatch, auto-close, end-of-block hints, find all references, word highlight, minimap, split view |
+| **XAML Designer** | ~40% | Split-pane live canvas, bidirectional sync, adorners, snap, 9 panels, overkill undo |
+| **Document Editor** | ~35% | RTF/DOCX/ODT — WYSIWYG canvas renderer, cursor, text input, undo, tables, images, page settings |
+| **TBL Editor** | ~75% | Character table editor for ROM hacking |
+| **Text Editor** | ~40% | Encoding support, zoom, word wrap |
+| **Diff Viewer** | ~65% | Binary/text/structure diff — GlyphRun canvas renderer, DiffHub, overview ruler |
+| **Entropy Viewer** | ~30% | Entropy graph for binary analysis |
+| **Image Viewer** | ~40% | Zoom/pan, rotate/flip/crop/resize pipeline |
 | **Structure Editor** | ~30% | `.whfmt` binary template editor |
+| **Disassembly Viewer** | ~20% | x86/x64 instruction decoding (stub) |
+| **Script Editor** | ~40% | HxScript + C#Script, CodeEditorSplitHost, ILocalCompletionProvider |
 
 ---
 
 ## IDE Panels
 
-| Panel | Progress |
-|-------|----------|
-| Parsed Fields | ~75% |
-| Data Inspector (40+ types) | ~65% |
-| Solution Explorer | ~75% |
-| Properties Panel | ~60% |
-| Error Panel | ~70% |
-| Output Panel | ~65% |
-| **Terminal Panel** | ~70% |
-| **Plugin Manager** | ~65% |
-| **Plugin Monitoring** | ~60% |
-| **Assembly Explorer** | ~75% |
-| **NuGet Solution Manager** | ~70% |
-| XAML Toolbox | ~60% |
-| XAML Resource Browser | ~50% |
-| XAML Design History | ~65% |
-| Quick Search Bar | ~55% |
-| Advanced Search | ~45% |
+| Panel | Progress | Notes |
+|-------|----------|-------|
+| **Solution Explorer** | ~75% | Virtual/physical folders, D&D, lazy source outline |
+| **Parsed Fields** | ~65% | 400+ format detection, FormatNavigator, forensic alerts |
+| **Data Inspector** | ~60% | 40+ byte interpretations at caret |
+| **Assembly Explorer** | ~30% | .NET PE tree, C# decompilation |
+| **Archive Explorer** | ~45% | ZIP/RAR/7z/TAR, extract, in-place hex preview |
+| **Call Hierarchy** | ~65% | LSP 3.17 — incoming/outgoing call tree (`Shift+Alt+H`) |
+| **Type Hierarchy** | ~65% | LSP 3.17 — supertypes/subtypes (`Ctrl+Alt+F12`) |
+| **Breakpoint Explorer** | ~55% | Solution-scoped breakpoints, hit counts, enable/disable |
+| **File Comparison** | ~55% | DiffHub launcher + full diff viewer as document tab |
+| **Terminal Panel** | ~65% | Multi-tab, ITerminalService plugin API |
+| **Output Panel** | ~70% | Build channel, severity colors, auto-scroll |
+| **Error Panel** | ~65% | Diagnostics from any IDiagnosticSource editor |
+| **Properties Panel** | ~50% | Context-aware (F4), 400 ms debounce |
+| **Plugin Manager** | ~55% | Browse, enable/disable, uninstall |
+| **Plugin Monitoring** | ~50% | Real-time CPU% + memory charts |
+| **Options** | ~70% | 20+ pages — Environment, Hex Editor, Code Editor, Text Editor, Debugger, Build & Run |
+| **Unit Testing** | ~65% | dotnet test runner, TRX parser, color-coded outcomes |
+| **Quick Search** | ~60% | Inline Ctrl+F overlay |
+| **Advanced Search** | ~40% | 5 modes: Hex, Text, Regex, TBL, Wildcard |
 
 ---
 
 ## HexEditor Control — Key Stats
 
-The `WpfHexEditor.HexEditor` UserControl can also be embedded in **any WPF application** without the IDE:
+The `WpfHexEditor.HexEditor` UserControl can be embedded in **any WPF application** without the IDE:
 
 - **99% faster** rendering — custom `DrawingContext` vs legacy ItemsControl
 - **10-100x faster** search — LRU cache + Boyer-Moore + SIMD + parallel multi-core
@@ -121,24 +129,20 @@ The `WpfHexEditor.HexEditor` UserControl can also be embedded in **any WPF appli
 - **21 specialized services** — MVVM, 100% testable
 - **19 languages** — instant runtime switching
 - Handles files from **bytes to gigabytes**
+- Breadcrumb bar, column/row highlight, scroll markers, block undo/redo
 
 ---
 
-## Latest Changes — v0.6.0 (2026-03)
+## Latest Changes — v0.6.4.2 (2026-03-31)
 
-- **Shared Undo/Redo Engine** — `UndoEngine` in `Editor.Core.Undo`: coalescing (500 ms), transactions, save-point tracking, replaces both editors' custom stacks
-- **XAML Visual Designer** — split-pane live canvas, bidirectional XAML↔canvas sync (~95%), 5 adorners, snap, zoom/pan, alignment (12 ops), 9 VS-like panels, 30 `XD_*` brush tokens, overkill undo/redo
-- **XAML Designer Layout Modes** — 4 split layouts (HorizontalDesignRight/Left, VerticalDesignBottom/Top), Ctrl+Shift+L cycle, persisted
-- **Code Editor ~90%** — navigation bar, Inline Hints, Ctrl+Click go-to-definition, Quick Info (hover), bracket highlight, rect selection (Alt+Click), text drag-to-move, #region colorization, URL hover, word highlight, scope guides, scroll markers, split view
-- **Rect Selection + Drag-to-Move** — Alt+Click rect selection, text drag-to-move in Code Editor & Text Editor
-- **WpfHexEditor.Shell** — docking engine renamed from `WpfHexEditor.Docking.Wpf`; 8 themes, VS-style chrome
-- **VS Solution Support** — `SolutionLoader.VS` plugin (priority 90): open `.sln` / `.csproj` files, 4 project templates
-- **Open-Folder Mode** — `SolutionLoader.Folder` plugin (priority 85): `.whfolder` JSON marker, gitignore-aware
-- **Build System** — `IBuildAdapter` + `Build.MSBuild` plugin (`dotnet build` CLI), build configs, error panel integration
-- **NuGet Solution Manager** — solution-level NuGet panel: Browse/Installed/Consolidate/Updates
-- **Assembly Explorer** — .NET PE inspection, C#/IL decompilation, type hierarchy, icon badges, lock badges
-- **Synalysis Grammar Support** — `WpfHexEditor.Plugins.SynalysisGrammar` (priority 45), UFWB grammar, `IGrammarProvider`
-- **File Locking & External Change Detection** — `FileShare.ReadWrite` + 500 ms debounce watcher, auto-reload
+- **Options tree reorganization** — Code Editor section with "Appearance & Colors", "Inline Hints", "Navigation", "Features", "Language Servers"
+- **Bracket pair colorization** (#162) — `CE_Bracket_1/2/3/4` depth tokens, `BracketDepthColorizer` pipeline, synthetic bracket rule from `.whfmt` `bracketPairs`
+- **Color swatch preview** (#168) — 12×12 inline swatch for CSS/XAML/C# color literals
+- **Format-on-save** (#159 partial) — toggle in settings applied to Code Editor on open
+- **DocumentEditor WYSIWYG** (ADR-DOCEDIT-WYSIWYG) — cursor, text input, tables, images, undo, page settings, keyboard navigation, find/replace, styles panel; RTF/DOCX/ODT loaders
+- **HexEditor block undo/redo** (ADR-UNDO-01) — paste/cut/delete as single step, `UndoGroup` composite, coalescence, VS-style history dropdown
+- **Breakpoint overkill upgrade** — hover popup, solution-scoped persistence, hit counts, Explorer panel
+- **DiffViewer** — GlyphRun canvas renderers, DiffHub document tab, structure diff, format field overlay
 
 See [CHANGELOG](https://github.com/abbaye/WpfHexEditorIDE/blob/master/CHANGELOG.md) for full history.
 
@@ -163,7 +167,7 @@ Open `WpfHexEditorControl.sln` → set **WpfHexEditor.App** as startup → F5.
 
 > The V1 NuGet package (`WPFHexaEditor`) remains available but is no longer maintained. V2 targets .NET 8.0-windows exclusively.
 
-👉 **[Full Getting Started guide →](Getting-Started)**
+**[Full Getting Started guide →](Getting-Started)**
 
 ---
 

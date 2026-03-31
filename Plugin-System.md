@@ -291,6 +291,62 @@ Key events: `FileOpenedEvent`, `FileSavedEvent`, `FileClosedEvent`, `SolutionOpe
 
 ---
 
+## Terminal Commands
+
+Plugins can register custom terminal commands that appear alongside all built-in IDE commands.
+
+### PluginTerminalCommandBase
+
+Extend `PluginTerminalCommandBase` (in `WpfHexEditor.SDK`) to define a command:
+
+```csharp
+public class MyHelloCommand : PluginTerminalCommandBase
+{
+    public override string Name        => "my-hello";
+    public override string Description => "Greets the user";
+    public override string Usage       => "my-hello [name]";
+
+    public override Task<int> ExecuteAsync(string[] args, ITerminalContext ctx,
+                                           CancellationToken ct)
+    {
+        var name = args.Length > 0 ? args[0] : "World";
+        ctx.Output.WriteLine($"Hello, {name}!");
+        return Task.FromResult(0);
+    }
+}
+```
+
+### Registering and Unregistering
+
+Call `ITerminalService.RegisterCommand()` in `Init()` and `UnregisterCommand()` in `Dispose()`:
+
+```csharp
+public class MyPlugin : IWpfHexEditorPluginV2
+{
+    private ITerminalService? _terminal;
+    private readonly MyHelloCommand _helloCmd = new();
+
+    public void Init(IIDEHostContext context)
+    {
+        _terminal = context.TerminalService;
+        _terminal.RegisterCommand(_helloCmd);
+    }
+
+    public void Dispose()
+    {
+        _terminal?.UnregisterCommand(_helloCmd);
+    }
+
+    // ... other members
+}
+```
+
+The command becomes available immediately in the terminal panel — tab completion and `help` output are updated automatically.
+
+> 22 terminal commands are registered across 8 first-party plugins (see ADR-TERM-01 in project memory).
+
+---
+
 ## See Also
 
 - **[Terminal](Terminal)** — `ITerminalService` usage from plugins

@@ -35,15 +35,15 @@
 
 ---
 
-### v0.6.0 Highlights
-- WpfHexEditor.**Shell** (renamed from Docking.Wpf)
-- Code Editor ~90% (NavBar, Inline Hints, Quick Info)
-- XAML Visual Designer ~70%
-- Shared UndoEngine (coalescing + transactions)
-- VS `.sln`/`.csproj` + Open-Folder mode
-- Build System (IBuildAdapter + MSBuild plugin)
-- Assembly Explorer + NuGet Solution Manager
-- Synalysis Grammar Support (IGrammarProvider)
+### v0.6.4.x Highlights
+- Bracket pair colorization (`CE_Bracket_1/2/3/4`)
+- Color swatch preview (CSS/XAML/C#)
+- Format-on-save toggle
+- Options tree reorganized (Code Editor section)
+- DocumentEditor WYSIWYG (RTF/DOCX/ODT)
+- HexEditor block undo/redo (`UndoGroup`, history dropdown)
+- Breakpoint overkill upgrade (hit counts, explorer)
+- DiffViewer GlyphRun canvas + DiffHub
 
 ---
 
@@ -52,3 +52,4 @@
 - [Issues](https://github.com/abbaye/WpfHexEditorIDE/issues)
 - [Discussions](https://github.com/abbaye/WpfHexEditorIDE/discussions)
 - [Changelog](https://github.com/abbaye/WpfHexEditorIDE/blob/master/CHANGELOG.md)
+- [Roadmap](https://github.com/abbaye/WpfHexEditorIDE/blob/master/ROADMAP.md)

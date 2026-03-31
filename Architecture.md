@@ -2,7 +2,7 @@
 
 **WpfHexEditor** is a full binary analysis IDE for Windows built entirely with WPF and .NET 8.0. This page documents the complete architecture — IDE application layer, plugin system, terminal, build system, and HexEditor control internals.
 
-**Current version: v0.6.0**
+**Current version: v0.6.4.2**
 
 ---
 
@@ -159,6 +159,8 @@ WpfHexEditorControl.sln
 ├── WpfHexEditor.Editor.EntropyViewer — Entropy graph
 ├── WpfHexEditor.Editor.DiffViewer  — Binary diff viewer
 ├── WpfHexEditor.Editor.StructureEditor — .whfmt binary template editor
+├── WpfHexEditor.Editor.DocumentEditor      — RTF/DOCX/ODT WYSIWYG editor (~35%)
+├── WpfHexEditor.Editor.DocumentEditor.Core — IDocumentLoader · IExtensionRegistry · BinaryMap · IDocumentSaver
 │
 ├── — Core Control —
 ├── WpfHexEditor.HexEditor          — WPF HexEditor UserControl (~75%)
@@ -166,6 +168,7 @@ WpfHexEditorControl.sln
 ├── WpfHexEditor.Core.SourceAnalysis— BCL-only regex outline engine (no WPF)
 ├── WpfHexEditor.BinaryAnalysis     — 400+ format detection engine
 ├── WpfHexEditor.Definitions        — Format definitions (.whfmt), 55+ language defs
+├── WpfHexEditor.Core.Workspaces    — .whidews workspace engine (ZIP+JSON snapshots, WorkspaceManager, WorkspaceSerializer)
 │
 ├── — Plugins (first-party) —
 └── Sources/Plugins/
