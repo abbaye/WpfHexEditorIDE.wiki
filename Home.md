@@ -144,7 +144,7 @@ The `WpfHexEditor.HexEditor` UserControl can be embedded in **any WPF applicatio
 - **Breakpoint overkill upgrade** — hover popup, solution-scoped persistence, hit counts, Explorer panel
 - **DiffViewer** — GlyphRun canvas renderers, DiffHub document tab, structure diff, format field overlay
 
-See [CHANGELOG](https://github.com/abbaye/WpfHexEditorIDE/blob/master/CHANGELOG.md) for full history.
+See [CHANGELOG](https://github.com/abbaye/WpfHexEditorIDE/blob/master/docs/CHANGELOG.md) for full history.
 
 ---
 

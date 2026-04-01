@@ -327,7 +327,7 @@ Cache is automatically **invalidated** at all 11 edit points (modify, insert, de
 
 **A:** **v0.6.0** (Unreleased, 2026-03) — XAML Designer + Code Editor ~90% + Build System + VS Solution loader milestone.
 
-See [CHANGELOG](https://github.com/abbaye/WpfHexEditorIDE/blob/master/CHANGELOG.md) for the full history.
+See [CHANGELOG](https://github.com/abbaye/WpfHexEditorIDE/blob/master/docs/CHANGELOG.md) for the full history.
 
 ---
 

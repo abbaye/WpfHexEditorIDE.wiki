@@ -51,5 +51,5 @@
 - [GitHub](https://github.com/abbaye/WpfHexEditorIDE)
 - [Issues](https://github.com/abbaye/WpfHexEditorIDE/issues)
 - [Discussions](https://github.com/abbaye/WpfHexEditorIDE/discussions)
-- [Changelog](https://github.com/abbaye/WpfHexEditorIDE/blob/master/CHANGELOG.md)
-- [Roadmap](https://github.com/abbaye/WpfHexEditorIDE/blob/master/ROADMAP.md)
+- [Changelog](https://github.com/abbaye/WpfHexEditorIDE/blob/master/docs/CHANGELOG.md)
+- [Roadmap](https://github.com/abbaye/WpfHexEditorIDE/blob/master/docs/ROADMAP.md)
