@@ -14,11 +14,11 @@ Think *Visual Studio for binary files* — with a VS-style docking engine, a plu
 
 ```mermaid
 flowchart LR
-    subgraph IDE["WpfHexEditor IDE v0.6.4.2"]
+    subgraph IDE["WpfHexEditor IDE v0.6.4.75"]
         App["IDE Application\nWpfHexEditor.App"]
-        Editors["12+ Editors\nHex · Code · XAML Designer · Text\nTBL · JSON · Image · Entropy\nDiff Viewer · Structure · Document · Script"]
-        Panels["20+ Panels\nSolution Explorer · Terminal · Parsed Fields\nAssembly Explorer · Archive Explorer\nBreakpoint Explorer · Call/Type Hierarchy\nPlugin Manager · Plugin Monitoring · ..."]
-        Plugins["Plugin System\nSDK (SemVer 2.0 frozen) + PluginHost\n15+ first-party plugins"]
+        Editors["21 Editors\nHex · Code · XAML Designer · Text\nTBL · JSON · Image · Entropy\nDiff · Structure · Document · Script\nMarkdown · ClassDiagram · Resx · Audio · Tile · ..."]
+        Panels["25+ Panels\nSolution Explorer · Terminal · Parsed Fields\nAssembly Explorer · Archive Explorer\nBreakpoint Explorer · Call/Type Hierarchy\nWhfmtBrowser · WhfmtCatalog · AI Assistant\nPlugin Manager · Plugin Monitoring · ..."]
+        Plugins["Plugin System\nSDK (SemVer 2.0 frozen) + PluginHost\n28+ first-party plugins"]
     end
     Control["Standalone HexEditor Control\nembeddable in any WPF app"]
     App --> Editors
@@ -61,7 +61,7 @@ flowchart LR
 | **Plugin System** | `IWpfHexEditorPluginV2`, `.whxplugin` packages, hot-unload, sandbox isolation, permissions, 22 terminal commands |
 | **Terminal** | 31+ built-in commands, `HxScriptEngine`, mode badge, session export, plugin command API |
 | **Plugin Monitoring** | Per-plugin CPU% + memory charts, `PerformanceCounter` + GC, 1 s polling |
-| **400+ Format Detection** | `.whfmt` v2.0 — repeating/union/versionedBlocks/pointer/checksums/assertions/forensic/aiHints; 20 critical formats |
+| **690+ Format Detection** | `.whfmt` v2.3 — repeating/union/versionedBlocks/pointer/checksums/assertions/forensic/variables/references; 27 categories; NuGet: `whfmt.FileFormatCatalog` |
 | **Inline Search** | `Ctrl+F` quick bar + `Ctrl+Shift+F` advanced (Hex/Text/Regex/TBL/Wildcard) |
 | **LSP Engine** | Full JSON-RPC LSP 3.17 client — 13 providers, OmniSharp / fsautocomplete / clangd |
 | **Debugger** | VS-style debug UI, breakpoints, step over/into/out, execution line highlight, call stack, watch, locals |
@@ -78,7 +78,7 @@ flowchart LR
 
 | Editor | Progress | Notes |
 |--------|----------|-------|
-| **Hex Editor** | ~65% | Insert/overwrite, 400+ formats, bookmarks, scroll markers, breadcrumb bar, column/row highlight |
+| **Hex Editor** | ~65% | Insert/overwrite, 690+ formats, bookmarks, scroll markers, breadcrumb bar, block undo/redo |
 | **Code Editor** | ~85% | LSP, navigation bar, sticky scroll, inline hints, bracket pair colorization, color swatch, auto-close, end-of-block hints, find all references, word highlight, minimap, split view |
 | **XAML Designer** | ~40% | Split-pane live canvas, bidirectional sync, adorners, snap, 9 panels, overkill undo |
 | **Document Editor** | ~35% | RTF/DOCX/ODT — WYSIWYG canvas renderer, cursor, text input, undo, tables, images, page settings |
@@ -87,7 +87,7 @@ flowchart LR
 | **Diff Viewer** | ~65% | Binary/text/structure diff — GlyphRun canvas renderer, DiffHub, overview ruler |
 | **Entropy Viewer** | ~30% | Entropy graph for binary analysis |
 | **Image Viewer** | ~40% | Zoom/pan, rotate/flip/crop/resize pipeline |
-| **Structure Editor** | ~30% | `.whfmt` binary template editor |
+| **Structure Editor** | ~30% | `.whfmt` template editor — block DataGrid, drag-drop, validation, SmartComplete, TestTab |
 | **Disassembly Viewer** | ~20% | x86/x64 instruction decoding (stub) |
 | **Script Editor** | ~40% | HxScript + C#Script, CodeEditorSplitHost, ILocalCompletionProvider |
 
@@ -98,7 +98,7 @@ flowchart LR
 | Panel | Progress | Notes |
 |-------|----------|-------|
 | **Solution Explorer** | ~75% | Virtual/physical folders, D&D, lazy source outline |
-| **Parsed Fields** | ~65% | 400+ format detection, FormatNavigator, forensic alerts |
+| **Parsed Fields** | ~65% | 690+ format detection, FormatNavigator, forensic alerts |
 | **Data Inspector** | ~60% | 40+ byte interpretations at caret |
 | **Assembly Explorer** | ~30% | .NET PE tree, C# decompilation |
 | **Archive Explorer** | ~45% | ZIP/RAR/7z/TAR, extract, in-place hex preview |
@@ -116,6 +116,11 @@ flowchart LR
 | **Unit Testing** | ~65% | dotnet test runner, TRX parser, color-coded outcomes |
 | **Quick Search** | ~60% | Inline Ctrl+F overlay |
 | **Advanced Search** | ~40% | 5 modes: Hex, Text, Regex, TBL, Wildcard |
+| **WhfmtBrowser** | ~70% | Browse 690+ embedded format definitions by category |
+| **WhfmtCatalog** | ~70% | Format detail inspector with JSON preview |
+| **AI Assistant** | ~80% | Multi-provider AI chat with 25 MCP tools, streaming, inline apply |
+| **Document Structure** | ~55% | 8 providers — LSP, JSON, XML, Markdown, INI, Binary, Folding, Outline |
+| **Git Changes** | ~40% | Stage/unstage/commit/discard, diff preview, branch picker |
 
 ---
 
@@ -133,7 +138,14 @@ The `WpfHexEditor.HexEditor` UserControl can be embedded in **any WPF applicatio
 
 ---
 
-## Latest Changes — v0.6.4.2 (2026-03-31)
+## Latest Changes — v0.6.4.75 (2026-04-15)
+
+- **whfmt.FileFormatCatalog v1.0.0 NuGet** — cross-platform `net8.0` package with 690+ format definitions, magic-byte detection, MIME lookup, `FormatCategory`/`SchemaName` enums
+- **Structure Editor (~30%)** — visual `.whfmt` template editor with block DataGrid, drag-drop, validation, undo/redo, TestTab, SmartComplete
+- **690+ .whfmt definitions** — +230 new formats, schema v2.3, forensic patterns, variables, references
+- **Format detection hardening** — thread-safe cache, SignatureStrength converter, corrupted whfmt crash guard
+
+### Previous — v0.6.4.2 (2026-03-31)
 
 - **Options tree reorganization** — Code Editor section with "Appearance & Colors", "Inline Hints", "Navigation", "Features", "Language Servers"
 - **Bracket pair colorization** (#162) — `CE_Bracket_1/2/3/4` depth tokens, `BracketDepthColorizer` pipeline, synthetic bracket rule from `.whfmt` `bracketPairs`

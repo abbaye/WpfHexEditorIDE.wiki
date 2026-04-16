@@ -2,7 +2,7 @@
 
 **WpfHexEditor** is a full binary analysis IDE for Windows built entirely with WPF and .NET 8.0. This page documents the complete architecture — IDE application layer, plugin system, terminal, build system, and HexEditor control internals.
 
-**Current version: v0.6.4.2**
+**Current version: v0.6.4.75**
 
 ---
 
@@ -102,7 +102,7 @@ flowchart TD
     subgraph CoreLayer["Core Layer"]
         Core["WpfHexEditor.Core\nByteProvider + 21 services"]
         EdCore["WpfHexEditor.Editor.Core\nIDocumentEditor · UndoEngine"]
-        BinAnalysis["WpfHexEditor.BinaryAnalysis\n400+ format detection"]
+        BinAnalysis["WpfHexEditor.BinaryAnalysis\n690+ format detection"]
         SrcAnalysis["WpfHexEditor.Core.SourceAnalysis\nBCL-only outline engine"]
         Definitions["WpfHexEditor.Definitions\n.whfmt format catalog\n55+ language definitions"]
     end
@@ -166,7 +166,7 @@ WpfHexEditorControl.sln
 ├── WpfHexEditor.HexEditor          — WPF HexEditor UserControl (~75%)
 ├── WpfHexEditor.Core               — ByteProvider + 21 services
 ├── WpfHexEditor.Core.SourceAnalysis— BCL-only regex outline engine (no WPF)
-├── WpfHexEditor.BinaryAnalysis     — 400+ format detection engine
+├── WpfHexEditor.BinaryAnalysis     — 690+ format detection engine
 ├── WpfHexEditor.Definitions        — Format definitions (.whfmt), 55+ language defs
 ├── WpfHexEditor.Core.Workspaces    — .whidews workspace engine (ZIP+JSON snapshots, WorkspaceManager, WorkspaceSerializer)
 │
@@ -495,7 +495,7 @@ Virtual view over the physical file. Modifications, insertions, and deletions ar
 | `VirtualizationService` | Virtual rendering / lazy row loading |
 | `LongRunningOperationService` | Cancellable async operations with progress |
 | `StateService` | Editor state snapshots |
-| `FormatDetectionService` | 400+ format identification |
+| `FormatDetectionService` | 690+ format identification |
 
 ### Rendering Engine
 

@@ -40,7 +40,7 @@ flowchart LR
 
 **File → Open File** (`Ctrl+O`) or drag any binary file onto the editor area.
 
-The IDE auto-detects the format from 400+ `.whfmt` definitions and routes it to the best editor:
+The IDE auto-detects the format from 690+ `.whfmt` definitions and routes it to the best editor:
 - Binary / unknown → **Hex Editor**
 - JSON / XML / source code → **Code Editor**
 - `.xaml` files → **XAML Visual Designer** (split-pane: code + live canvas)

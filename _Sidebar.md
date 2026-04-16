@@ -35,15 +35,18 @@
 
 ---
 
-### v0.6.4.x Highlights
-- Bracket pair colorization (`CE_Bracket_1/2/3/4`)
-- Color swatch preview (CSS/XAML/C#)
-- Format-on-save toggle
-- Options tree reorganized (Code Editor section)
-- DocumentEditor WYSIWYG (RTF/DOCX/ODT)
-- HexEditor block undo/redo (`UndoGroup`, history dropdown)
-- Breakpoint overkill upgrade (hit counts, explorer)
-- DiffViewer GlyphRun canvas + DiffHub
+### v0.6.4.75 Highlights
+- **whfmt.FileFormatCatalog** v1.0.0 NuGet (cross-platform net8.0)
+- **690+ .whfmt definitions** (schema v2.3)
+- **Structure Editor** — block DataGrid, drag-drop, validation, SmartComplete
+- **WhfmtBrowser/Catalog panels** — browse all embedded formats
+- AI Assistant (5 providers, 25 MCP tools)
+- Tab Groups, Document Structure, Lazy Plugin Loading
+- Window Menu + Win32 Fullscreen (`F11`)
+- Git Integration UI (changes, history, blame)
+- Shared Undo Engine (HexEditor ↔ CodeEditor)
+- Bracket pair colorization, sticky scroll, peek definition
+- Format detection hardening (thread-safe, crash guard)
 
 ---
 

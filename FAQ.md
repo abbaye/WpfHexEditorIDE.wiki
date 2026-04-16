@@ -325,7 +325,7 @@ Cache is automatically **invalidated** at all 11 edit points (modify, insert, de
 
 ### Q: What version is current?
 
-**A:** **v0.6.0** (Unreleased, 2026-03) — XAML Designer + Code Editor ~90% + Build System + VS Solution loader milestone.
+**A:** **v0.6.4.75** (2026-04-15) — 690+ `.whfmt` definitions, Structure Editor, `whfmt.FileFormatCatalog` NuGet, AI Assistant, Tab Groups, Window Menu + Fullscreen, Git Integration UI.
 
 See [CHANGELOG](https://github.com/abbaye/WpfHexEditorIDE/blob/master/docs/CHANGELOG.md) for the full history.
 
